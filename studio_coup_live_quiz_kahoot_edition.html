@@ -1,0 +1,3353 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>STUDIO COUP – Live-Quiz (Kahoot-Edition)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --paper-bg: #F3EFE4;
+            --paper-card: #FAF7F0;
+            --ink: #181715;
+            --ink-soft: #4A463F;
+            --brass: #C69C3A;
+            --brass-dark: #8E6B1E;
+            --red-tile: #C63D2F;
+            --blue-tile: #1F4E8C;
+            --gold-tile: #D98A2B;
+            --green-tile: #246A48;
+            --plum-tile: #6B346E;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--paper-bg);
+            color: var(--ink);
+            font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-image:
+                radial-gradient(rgba(24, 23, 21, 0.045) 1px, transparent 0),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(24, 23, 21, 0.03) 100%);
+            background-size: 18px 18px, 100% 100%;
+            overflow-x: hidden;
+        }
+
+        .font-headline {
+            font-family: 'Oswald', Impact, sans-serif;
+            letter-spacing: 0.015em;
+        }
+
+        .font-mono-mech {
+            font-family: 'Space Mono', monospace;
+        }
+
+        .editorial-card {
+            background-color: var(--paper-card);
+            border: 2.5px solid var(--ink);
+            box-shadow: 5px 5px 0px var(--ink);
+            border-radius: 8px;
+        }
+
+        .editorial-card-sm {
+            background-color: var(--paper-card);
+            border: 2px solid var(--ink);
+            box-shadow: 3px 3px 0px var(--ink);
+            border-radius: 6px;
+        }
+
+        .tactile-btn {
+            border: 2.5px solid var(--ink);
+            box-shadow: 4px 4px 0px var(--ink);
+            border-radius: 7px;
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .tactile-btn:hover:not(:disabled) {
+            transform: translate(-1px, -1px);
+            box-shadow: 5px 5px 0px var(--ink);
+        }
+
+        .tactile-btn:active:not(:disabled) {
+            transform: translate(3px, 3px);
+            box-shadow: 1px 1px 0px var(--ink);
+        }
+
+        .tactile-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: 1px 1px 0px var(--ink);
+        }
+
+        .brass-plaque {
+            background: linear-gradient(135deg, #DFBE6F 0%, #B88B2E 50%, #9A711F 100%);
+            border: 2px solid var(--ink);
+            box-shadow: 2px 2px 0px var(--ink);
+            color: #181715;
+        }
+
+        /* QR-Code Container */
+        #qrcode-box img, #qrcode-box canvas,
+        #modal-qrcode-box img, #modal-qrcode-box canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #E8E1D3;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #181715;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ===================================================================
+         HOST-ANSICHT: 1. LOBBY MIT QR-CODE & SPIELER-LISTE
+         =================================================================== -->
+    <div id="host-lobby-screen" class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-6 flex flex-col gap-4">
+        <!-- Studio-Header -->
+        <header class="editorial-card p-4 md:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-[#FAF7F0]">
+            <div class="flex items-start sm:items-center gap-3.5">
+                <div class="brass-plaque w-14 h-14 rounded flex flex-col items-center justify-center shrink-0">
+                    <span class="font-mono-mech text-[10px] font-bold leading-none">QUIZ</span>
+                    <span class="font-headline text-2xl font-bold leading-none mt-0.5">SC</span>
+                    <span class="font-mono-mech text-[9px] font-bold leading-none mt-0.5">LIVE</span>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-mono-mech text-[11px] font-bold uppercase tracking-widest bg-[#181715] text-[#F3EFE4] px-2 py-0.5">
+                            LIVE-QUIZ SHOW • QR-CODE MULTIPLAYER
+                        </span>
+                        <span class="font-mono-mech text-[11px] font-bold uppercase tracking-wider bg-[#E4F1EA] text-[#246A48] border border-[#181715] px-2 py-0.5">
+                            ✓ NUR RICHTIGKEIT ZÄHLT (KEIN ZEITBONUS)
+                        </span>
+                    </div>
+                    <h1 class="font-headline text-3xl md:text-5xl font-bold uppercase tracking-tight text-[#181715] leading-none mt-1.5">
+                        STUDIO COUP • LIVE-QUIZ
+                    </h1>
+                    <p class="text-xs md:text-sm font-medium text-[#4A463F] mt-1">
+                        Host wählt vor jeder Frage frei die Kategorie • Alle Mitspieler loggen sich per QR-Code ein und tippen ihre Antwort in der Sekundenzeit
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="switchToPlayerJoinMode()" class="tactile-btn bg-[#1F4E8C] text-white px-3.5 py-2.5 font-headline font-bold text-sm uppercase">
+                    📱 Als Spieler beitreten
+                </button>
+                <button type="button" onclick="openEditorModal()" class="tactile-btn bg-[#FAF7F0] text-[#181715] px-3.5 py-2.5 font-headline font-bold text-sm uppercase flex items-center gap-1.5">
+                    <span>✎ Fragen &amp; Zeiten</span>
+                    <span id="lobby-question-count" class="font-mono-mech text-xs bg-[#181715] text-[#F3EFE4] px-1.5 py-0.5">99</span>
+                </button>
+                <button type="button" onclick="downloadStandaloneWebsite()" class="tactile-btn bg-[#E9E2D2] text-[#181715] px-3 py-2.5 font-headline font-bold text-sm uppercase" title="Als eigene HTML-Datei speichern">
+                    ⬇ .HTML
+                </button>
+                <button type="button" onclick="toggleFullscreen()" data-fullscreen-btn class="tactile-btn bg-white text-[#181715] px-3 py-2.5 font-headline font-bold text-sm uppercase">
+                    ⛶ Vollbild
+                </button>
+            </div>
+        </header>
+
+        <!-- Hauptbereich Lobby: QR-Code links + Angemeldete Mitspieler rechts -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <!-- QR-CODE & BEITRITTS-INFOS (5/12) -->
+            <div class="lg:col-span-5 editorial-card p-5 bg-white flex flex-col items-center justify-between text-center gap-4">
+                <div class="w-full flex items-center justify-between">
+                    <span class="font-mono-mech text-xs font-bold uppercase bg-[#181715] text-[#F3EFE4] px-2.5 py-0.5">
+                        01 / QR-CODE SCANNEN
+                    </span>
+                    <span id="host-peer-status" class="font-mono-mech text-[11px] font-bold text-[#246A48]">
+                        ● SERVER BEREIT
+                    </span>
+                </div>
+
+                <div class="p-4 bg-[#FAF7F0] border-2 border-[#181715] rounded-lg shadow-[4px_4px_0px_#181715] flex flex-col items-center">
+                    <div id="qrcode-box" class="w-52 h-52 flex items-center justify-center bg-white p-2 border border-[#181715]"></div>
+                    <div class="mt-3 font-mono-mech text-[11px] font-bold uppercase text-[#4A463F]">ODER RAUM-CODE EINGEBEN:</div>
+                    <div id="lobby-room-code" class="font-mono-mech text-4xl md:text-5xl font-bold tracking-[0.22em] text-[#1F4E8C] mt-0.5">
+                        ----
+                    </div>
+                </div>
+
+                <div class="w-full space-y-2">
+                    <div class="flex items-center gap-1.5">
+                        <input id="lobby-join-url" type="text" readonly class="flex-1 px-2.5 py-1.5 bg-[#FAF7F0] border-2 border-[#181715] font-mono-mech text-[11px] text-[#3A3630] focus:outline-none">
+                        <button type="button" id="btn-copy-url" onclick="copyJoinUrl()" class="tactile-btn bg-[#DFBE6F] text-[#181715] px-3 py-1.5 font-headline font-bold text-xs uppercase shrink-0">
+                            Kopieren
+                        </button>
+                    </div>
+                    <p id="file-protocol-warning" class="hidden text-[11px] text-[#C63D2F] font-medium bg-[#FCE8E6] border border-[#C63D2F] p-2 rounded">
+                        Hinweis: Du hast die Datei lokal (<code>file://</code>) geöffnet. Damit Smartphones über den QR-Code beitreten können, öffne die Datei über einen Web-Link (z. B. GitHub Pages / Netlify / lokalen Server) – oder nutze rechts <strong>„+ Test-Spieler“</strong> zum Ausprobieren!
+                    </p>
+                </div>
+            </div>
+
+            <!-- ANGEMELDETE SPIELER & START (7/12) -->
+            <div class="lg:col-span-7 editorial-card p-5 bg-[#FAF7F0] flex flex-col justify-between gap-4">
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono-mech text-xs font-bold uppercase bg-[#181715] text-[#F3EFE4] px-2.5 py-0.5">
+                                02 / EINGELOGGTE MITSPIELER
+                            </span>
+                            <span id="lobby-player-counter" class="font-headline text-xl font-bold uppercase text-[#1F4E8C]">
+                                0 SPIELER BEREIT
+                            </span>
+                        </div>
+                        <button type="button" onclick="addSimulatedPlayers()" class="tactile-btn bg-white text-[#181715] px-3 py-1.5 font-headline font-bold text-xs uppercase">
+                            🤖 +3 Test-Spieler simulieren
+                        </button>
+                    </div>
+
+                    <div id="lobby-players-grid" class="min-h-[210px] max-h-[320px] overflow-y-auto p-3 bg-white border-2 border-[#181715] rounded grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 content-start">
+                        <div class="col-span-full py-12 text-center text-sm text-[#4A463F]">
+                            Noch keine Spieler eingeloggt. Scanne den <strong>QR-Code</strong> mit dem Handy oder klicke oben auf <strong>„+3 Test-Spieler simulieren“</strong>!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Spielregeln & Start-Button -->
+                <div class="pt-3 border-t-2 border-[#181715] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-xs text-[#3A3630] space-y-0.5">
+                        <div><strong>• Freie Kategoriewahl:</strong> Vor jeder Frage wählt der Host eine der 5 Kategorien.</div>
+                        <div><strong>• Fairness-Prinzip:</strong> Jede richtige Antwort innerhalb der Sekundenzeit bringt <strong>+100 Punkte</strong> – Schnelligkeit bringt keine Extrapunkte.</div>
+                    </div>
+                    <button type="button" id="btn-start-quiz" onclick="startQuizRound()" class="tactile-btn bg-[#246A48] text-white px-6 py-3.5 font-headline font-bold text-xl uppercase tracking-wide shrink-0">
+                        ▶ Quiz jetzt starten
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5 Kategorien Vorschau -->
+        <div class="editorial-card p-4 bg-[#FAF7F0]">
+            <div class="flex items-center justify-between mb-2.5">
+                <span class="font-mono-mech text-xs font-bold uppercase bg-[#181715] text-[#F3EFE4] px-2 py-0.5">
+                    03 / VERFÜGBARE KATEGORIEN &amp; ZEITVORGABEN
+                </span>
+                <span class="font-mono-mech text-xs text-[#4A463F]">Jede Frage hat ihre eigene Sekundenzeit</span>
+            </div>
+            <div id="lobby-categories-preview" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         HOST-ANSICHT: 2. KATEGORIE VOR DER FRAGE FREI WÄHLEN
+         =================================================================== -->
+    <div id="host-category-screen" class="hidden flex-1 max-w-7xl w-full mx-auto p-3 md:p-6 flex flex-col justify-between gap-4">
+        <!-- Kompakte Regie-Leiste -->
+        <header class="editorial-card-sm px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[#FAF7F0]">
+            <div class="flex items-center gap-2.5">
+                <div class="brass-plaque px-2.5 py-0.5 rounded font-headline font-bold text-base uppercase">
+                    STUDIO COUP QUIZ
+                </div>
+                <span id="cat-screen-q-badge" class="font-mono-mech text-xs font-bold bg-[#181715] text-[#F3EFE4] px-2.5 py-0.5">
+                    FRAGE 1
+                </span>
+                <span id="cat-screen-players-badge" class="font-mono-mech text-xs font-bold bg-[#E3ECF7] text-[#1F4E8C] border border-[#181715] px-2.5 py-0.5">
+                    0 SPIELER LIVE
+                </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openQrModal()" class="tactile-btn bg-white text-[#181715] px-3 py-1 font-mono-mech text-xs font-bold">
+                    📱 QR / CODE: <span id="cat-hud-code">----</span>
+                </button>
+                <button type="button" onclick="showLeaderboardScreen(false)" class="tactile-btn bg-[#E9E2D2] text-[#181715] px-3 py-1 font-headline font-bold text-xs uppercase">
+                    📊 Zwischenstand
+                </button>
+                <button type="button" onclick="showLeaderboardScreen(true)" class="tactile-btn bg-[#DFBE6F] text-[#181715] px-3 py-1 font-headline font-bold text-xs uppercase">
+                    🏆 Siegerehrung
+                </button>
+                <button type="button" onclick="toggleFullscreen()" data-fullscreen-btn class="tactile-btn bg-white text-[#181715] px-3 py-1 font-headline font-bold text-xs uppercase">
+                    ⛶ Vollbild
+                </button>
+            </div>
+        </header>
+
+        <!-- Hauptbereich: Freie Kategoriewahl -->
+        <main class="my-auto space-y-4">
+            <div class="editorial-card p-5 text-center bg-[#FAF7F0]">
+                <span class="font-mono-mech text-xs font-bold uppercase bg-[#C63D2F] text-white px-2.5 py-0.5">
+                    HOST-AUSWAHL VOR DER FRAGE
+                </span>
+                <h2 class="font-headline text-3xl md:text-5xl font-bold uppercase text-[#181715] mt-2">
+                    Welche Kategorie kommt als Nächstes?
+                </h2>
+                <p class="text-sm md:text-base text-[#4A463F] mt-1">
+                    Tippe eine Kategorie an – sofort startet die nächste Frage mit ihrer Sekundenzeit auf allen Handys!
+                </p>
+            </div>
+
+            <div id="host-category-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <!-- 5 große Kategorie-Karten per JS -->
+            </div>
+        </main>
+
+        <!-- Kompakte Top-3 Vorschau unten -->
+        <footer class="editorial-card-sm px-4 py-2.5 bg-[#FAF7F0] flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono-mech text-xs font-bold uppercase text-[#4A463F]">
+                AKTUELLE FÜHRUNG (NUR RICHTIGKEIT ZÄHLT):
+            </span>
+            <div id="cat-mini-leaders" class="flex flex-wrap items-center gap-2 text-xs font-bold"></div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================
+         HOST-ANSICHT: 3. LIVE-FRAGE, COUNTDOWN & AUFLÖSUNG (BEAMER)
+         =================================================================== -->
+    <div id="host-question-screen" class="hidden flex-1 max-w-7xl w-full mx-auto p-3 md:p-5 flex flex-col justify-between gap-3">
+        <!-- Oberes Banner mit Kategorie, Sekunden-Countdown & Antwort-Zähler -->
+        <header id="hq-banner" class="editorial-card p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div id="hq-cat-icon" class="w-11 h-11 bg-white text-[#181715] border-2 border-[#181715] rounded flex items-center justify-center shrink-0"></div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="hq-cat-label" class="font-headline text-2xl font-bold uppercase tracking-wide">KATEGORIE</span>
+                        <span id="hq-q-number" class="font-mono-mech text-xs font-bold bg-[#181715] text-[#F3EFE4] px-2 py-0.5">FRAGE 1</span>
+                    </div>
+                    <div class="font-mono-mech text-xs font-bold opacity-90">
+                        +100 PUNKTE FÜR RICHTIGE ANTWORT • KEIN ZEITBONUS
+                    </div>
+                </div>
+            </div>
+
+            <!-- Antworten-Zähler & Großer Sekunden-Timer -->
+            <div class="flex items-center gap-3">
+                <div class="bg-white/95 text-[#181715] border-2 border-[#181715] px-3.5 py-1.5 rounded text-center">
+                    <div class="font-mono-mech text-[10px] font-bold uppercase text-[#4A463F]">ANTWORTEN</div>
+                    <div id="hq-answers-count" class="font-headline text-2xl font-bold leading-none mt-0.5">0 / 0</div>
+                </div>
+
+                <div class="bg-white/95 text-[#181715] border-2 border-[#181715] px-4 py-1.5 rounded text-center min-w-[115px]">
+                    <div class="font-mono-mech text-[10px] font-bold uppercase text-[#4A463F]">RESTZEIT</div>
+                    <div id="hq-timer-text" class="font-mono-mech text-3xl font-bold leading-none mt-0.5">00:40</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Zeitbalken -->
+        <div class="w-full h-3.5 bg-[#E9E2D2] border-2 border-[#181715] rounded-full overflow-hidden">
+            <div id="hq-timer-bar" class="h-full bg-[#246A48] transition-all duration-300" style="width: 100%;"></div>
+        </div>
+
+        <!-- Fragetext & Erklärung nach Auflösung -->
+        <div class="editorial-card p-5 md:p-7 bg-white text-center space-y-2.5 my-auto">
+            <h2 id="hq-question-text" class="font-headline text-2xl sm:text-3xl md:text-5xl font-bold text-[#181715] leading-tight">
+                Fragetext
+            </h2>
+            <p id="hq-question-sub" class="text-sm md:text-base text-[#4A463F] font-medium"></p>
+
+            <!-- Lösungs-Erklärung (erscheint nach Zeitablauf / Auflösung) -->
+            <div id="hq-solution-box" class="hidden mt-4 p-4 bg-[#E4F1EA] border-2 border-[#181715] rounded-lg text-left shadow-[3px_3px_0px_#181715]">
+                <div class="font-mono-mech text-xs font-bold uppercase text-[#246A48]">✓ RICHTIGE ANTWORT &amp; ERKLÄRUNG:</div>
+                <div id="hq-solution-text" class="font-headline text-xl md:text-2xl font-bold text-[#181715] mt-1"></div>
+            </div>
+        </div>
+
+        <!-- Die 4 Antwort-Felder (A, B, C, D) mit Live-Balken bei Auflösung -->
+        <div id="hq-options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- 4 Antwortkarten per JS -->
+        </div>
+
+        <!-- Host-Regie-Steuerung unten -->
+        <footer class="editorial-card-sm p-3 bg-[#FAF7F0] flex flex-wrap items-center justify-between gap-2">
+            <div id="hq-controls-active" class="flex flex-wrap items-center gap-2 w-full justify-between">
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-hq-pause" onclick="toggleHostQuestionTimer()" class="tactile-btn bg-[#D98A2B] text-[#181715] px-3.5 py-2 font-headline font-bold text-sm uppercase">
+                        ⏸ Timer pausieren
+                    </button>
+                    <button type="button" onclick="skipCurrentQuestion()" class="tactile-btn bg-white text-[#181715] px-3.5 py-2 font-headline font-bold text-sm uppercase">
+                        ↷ Frage überspringen
+                    </button>
+                </div>
+                <button type="button" onclick="revealQuestionNow()" class="tactile-btn bg-[#C63D2F] text-white px-5 py-2 font-headline font-bold text-base uppercase">
+                    ⏹ Jetzt auflösen
+                </button>
+            </div>
+
+            <div id="hq-controls-revealed" class="hidden flex flex-wrap items-center gap-2.5 w-full justify-between">
+                <button type="button" onclick="showLeaderboardScreen(false)" class="tactile-btn bg-[#E9E2D2] text-[#181715] px-4 py-2.5 font-headline font-bold text-base uppercase">
+                    📊 Zwischenstand anzeigen
+                </button>
+                <button type="button" onclick="goToCategorySelection()" class="tactile-btn bg-[#246A48] text-white px-6 py-2.5 font-headline font-bold text-lg uppercase">
+                    Nächste Kategorie wählen →
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================
+         HOST-ANSICHT: 4. ZWISCHENSTAND & SIEGEREHRUNG
+         =================================================================== -->
+    <div id="host-leaderboard-screen" class="hidden flex-1 max-w-5xl w-full mx-auto p-3 md:p-6 flex flex-col justify-between gap-4 relative">
+        <canvas id="confetti-canvas" class="pointer-events-none fixed inset-0 z-10 w-full h-full"></canvas>
+
+        <div class="relative z-20 space-y-4 my-auto">
+            <div class="editorial-card p-5 text-center bg-[#FAF7F0]">
+                <span id="lb-badge" class="font-mono-mech text-xs font-bold uppercase bg-[#181715] text-[#F3EFE4] px-2.5 py-0.5">
+                    ZWISCHENSTAND
+                </span>
+                <h2 id="lb-title" class="font-headline text-3xl md:text-5xl font-bold uppercase text-[#181715] mt-2">
+                    AKTUELLE RANGLISTE
+                </h2>
+                <p class="text-xs md:text-sm text-[#4A463F] mt-1">
+                    Bewertung ausschließlich nach <strong>Anzahl richtiger Antworten</strong> (+100 Punkte pro Treffer, kein Zeitbonus)
+                </p>
+            </div>
+
+            <!-- Podium Top 3 (bei Siegerehrung prominent) -->
+            <div id="lb-podium-container" class="hidden editorial-card p-5 bg-[#FAF7F0]">
+                <div id="lb-podium-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end pt-3"></div>
+            </div>
+
+            <!-- Komplette Rangliste -->
+            <div class="editorial-card p-4 md:p-5 bg-[#FAF7F0]">
+                <div id="lb-list" class="space-y-2 max-h-[46vh] overflow-y-auto"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button type="button" id="btn-lb-next-cat" onclick="goToCategorySelection()" class="tactile-btn bg-[#246A48] text-white px-6 py-3 font-headline font-bold text-lg uppercase">
+                    Nächste Kategorie wählen →
+                </button>
+                <button type="button" id="btn-lb-finale" onclick="showLeaderboardScreen(true)" class="tactile-btn bg-[#DFBE6F] text-[#181715] px-5 py-3 font-headline font-bold text-base uppercase">
+                    🏆 Finale Siegerehrung
+                </button>
+                <button type="button" onclick="returnHostToLobby()" class="tactile-btn bg-white text-[#181715] px-4 py-3 font-headline font-bold text-sm uppercase">
+                    ↺ Zurück zur Lobby
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         SPIELER-ANSICHT (SMARTPHONE ÜBER QR-CODE / RAUM-CODE)
+         =================================================================== -->
+    <div id="player-screen" class="hidden min-h-screen flex flex-col justify-between p-3 max-w-lg w-full mx-auto gap-3">
+        <!-- Spieler Top-Bar -->
+        <header class="editorial-card-sm px-3.5 py-2 bg-[#FAF7F0] flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="brass-plaque px-2 py-0.5 rounded font-headline font-bold text-sm uppercase shrink-0">SC</span>
+                <span id="pl-header-name" class="font-headline text-base font-bold uppercase truncate">MITSPIELER</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="pl-header-score" class="font-mono-mech text-xs font-bold bg-[#181715] text-[#F3EFE4] px-2.5 py-1 rounded">
+                    0 PKT
+                </span>
+            </div>
+        </header>
+
+        <!-- SUB-VIEW A: BEITRETEN (NAME & RAUM-CODE) -->
+        <div id="pl-view-join" class="editorial-card p-5 bg-white space-y-4 my-auto">
+            <div class="flex items-center justify-between">
+                <span class="font-mono-mech text-xs font-bold uppercase bg-[#1F4E8C] text-white px-2.5 py-0.5">
+                    SPIELER-LOGIN
+                </span>
+                <button type="button" onclick="switchToHostLobby()" class="font-mono-mech text-[11px] font-bold underline text-[#4A463F]">
+                    Host-Ansicht
+                </button>
+            </div>
+
+            <h2 class="font-headline text-3xl font-bold uppercase leading-none">
+                Ins Live-Quiz einloggen
+            </h2>
+            <p class="text-xs text-[#4A463F]">
+                Gib deinen Namen ein – es zählt nur, ob deine Antwort richtig ist (kein Zeitdruck-Bonus)!
+            </p>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block font-mono-mech text-[11px] font-bold uppercase mb-1">4-stelliger Raum-Code</label>
+                    <input id="pl-input-room" type="text" maxlength="4" inputmode="numeric" placeholder="z.B. 4821"
+                        class="w-full px-3 py-2.5 bg-[#FAF7F0] border-2 border-[#181715] font-mono-mech text-xl font-bold tracking-[0.2em] text-center uppercase focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block font-mono-mech text-[11px] font-bold uppercase mb-1">Dein Name / Teamname</label>
+                    <input id="pl-input-name" type="text" maxlength="18" placeholder="Dein Name..."
+                        class="w-full px-3 py-2.5 bg-[#FAF7F0] border-2 border-[#181715] font-headline text-xl font-bold uppercase focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block font-mono-mech text-[11px] font-bold uppercase mb-1">Farbe wählen</label>
+                    <div id="pl-color-picker" class="flex items-center gap-2"></div>
+                </div>
+            </div>
+
+            <div id="pl-join-error" class="hidden text-xs font-bold text-[#C63D2F] bg-[#FCE8E6] border border-[#C63D2F] p-2.5 rounded"></div>
+
+            <button type="button" id="btn-pl-join" onclick="connectPlayerToHost()" class="tactile-btn w-full bg-[#246A48] text-white py-3.5 font-headline font-bold text-xl uppercase tracking-wide">
+                ✓ Jetzt mitspielen
+            </button>
+        </div>
+
+        <!-- SUB-VIEW B: WARTEN AUF START / KATEGORIEWAHL -->
+        <div id="pl-view-wait" class="hidden editorial-card p-6 bg-white text-center space-y-4 my-auto">
+            <div id="pl-wait-avatar" class="w-16 h-16 mx-auto rounded-xl border-2 border-[#181715] flex items-center justify-center shadow-[3px_3px_0px_#181715] text-white font-headline text-3xl font-bold">
+                ★
+            </div>
+            <div class="inline-block font-mono-mech text-xs font-bold uppercase bg-[#E4F1EA] text-[#246A48] border border-[#181715] px-3 py-0.5">
+                ● EINGELOGGT &amp; BEREIT
+            </div>
+            <h2 id="pl-wait-title" class="font-headline text-2xl font-bold uppercase">
+                Du bist im Spiel!
+            </h2>
+            <p id="pl-wait-desc" class="text-sm text-[#4A463F]">
+                Schau auf den Bildschirm – der Host wählt gleich die nächste Kategorie aus.
+            </p>
+            <div id="pl-wait-rank-box" class="hidden p-3 bg-[#FAF7F0] border-2 border-[#181715] rounded font-mono-mech text-xs font-bold"></div>
+        </div>
+
+        <!-- SUB-VIEW C: AKTIVE FRAGE – ANTWORT ANTIPPEN! -->
+        <div id="pl-view-question" class="hidden flex-1 flex flex-col justify-between gap-3">
+            <div class="editorial-card-sm p-3 bg-white space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="pl-q-cat" class="font-mono-mech text-[11px] font-bold uppercase bg-[#181715] text-[#F3EFE4] px-2 py-0.5">
+                        KATEGORIE
+                    </span>
+                    <span id="pl-q-timer" class="font-mono-mech text-lg font-bold text-[#C63D2F]">
+                        00:40
+                    </span>
+                </div>
+                <div class="w-full h-2.5 bg-[#E9E2D2] border border-[#181715] rounded-full overflow-hidden">
+                    <div id="pl-q-timer-bar" class="h-full bg-[#246A48] transition-all duration-300" style="width: 100%;"></div>
+                </div>
+                <h3 id="pl-q-text" class="font-headline text-xl font-bold text-[#181715] leading-snug pt-1">
+                    Fragetext
+                </h3>
+            </div>
+
+            <!-- 4 große Kahoot-Antwort-Buttons -->
+            <div id="pl-options-container" class="flex-1 grid grid-cols-1 gap-2.5">
+                <!-- 4 große Touch-Buttons per JS -->
+            </div>
+
+            <!-- Bestätigung nach Antippen -->
+            <div id="pl-locked-banner" class="hidden editorial-card-sm p-4 bg-[#E3ECF7] text-center space-y-1">
+                <div class="font-headline text-xl font-bold uppercase text-[#1F4E8C]">
+                    ✓ Antwort eingeloggt!
+                </div>
+                <p class="text-xs text-[#3A3630]">
+                    Warte auf Ablauf der Zeit – es zählt nur die Richtigkeit (+100 Punkte).
+                </p>
+            </div>
+        </div>
+
+        <!-- SUB-VIEW D: ERGEBNIS DER FRAGE -->
+        <div id="pl-view-result" class="hidden editorial-card p-6 text-center space-y-4 my-auto">
+            <div id="pl-res-icon" class="w-16 h-16 mx-auto rounded-full border-2 border-[#181715] flex items-center justify-center font-headline text-3xl font-bold shadow-[3px_3px_0px_#181715]">
+                ✓
+            </div>
+            <h2 id="pl-res-title" class="font-headline text-3xl font-bold uppercase">
+                RICHTIG!
+            </h2>
+            <p id="pl-res-points" class="font-mono-mech text-base font-bold">
+                +100 PUNKTE
+            </p>
+            <div class="p-3 bg-white/95 text-[#181715] border-2 border-[#181715] rounded text-left text-xs space-y-1">
+                <div class="font-mono-mech text-[10px] font-bold uppercase text-[#4A463F]">RICHTIGE LÖSUNG:</div>
+                <div id="pl-res-solution" class="font-bold text-sm"></div>
+            </div>
+            <div id="pl-res-standing" class="font-mono-mech text-xs font-bold pt-1"></div>
+        </div>
+
+        <footer class="text-center font-mono-mech text-[10px] text-[#4A463F] pb-1">
+            STUDIO COUP LIVE-QUIZ • NUR RICHTIGKEIT ZÄHLT
+        </footer>
+    </div>
+
+    <!-- ===================================================================
+         MODAL: QR-CODE POPUP WÄHREND DER SHOW
+         =================================================================== -->
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-[#181715]/80 flex items-center justify-center p-4">
+        <div class="editorial-card max-w-sm w-full p-5 bg-white text-center space-y-3">
+            <div class="flex items-center justify-between border-b-2 border-[#181715] pb-2">
+                <span class="font-headline text-xl font-bold uppercase">📱 Nachträglich beitreten</span>
+                <button type="button" onclick="closeQrModal()" class="tactile-btn bg-[#FAF7F0] px-2.5 py-0.5 font-mono-mech text-xs font-bold">✕</button>
+            </div>
+            <div id="modal-qrcode-box" class="w-48 h-48 mx-auto flex items-center justify-center p-2 border border-[#181715]"></div>
+            <div class="font-mono-mech text-3xl font-bold tracking-[0.2em] text-[#1F4E8C]" id="modal-qr-code-text">----</div>
+            <p class="text-xs text-[#4A463F]">QR-Code scannen oder Raum-Code eingeben, um sofort einzusteigen!</p>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         MODAL: REDAKTIONS-EDITOR (FRAGEN, 4 ANTWORTEN & SEKUNDEN BEARBEITEN)
+         =================================================================== -->
+    <div id="editor-modal" class="hidden fixed inset-0 z-50 bg-[#181715]/80 flex items-center justify-center p-2 md:p-5">
+        <div class="editorial-card w-full max-w-6xl bg-[#FAF7F0] flex flex-col max-h-[92vh]">
+            <div class="px-4 py-3 bg-[#181715] text-[#F3EFE4] flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-headline text-2xl font-bold uppercase">✎ Redaktions-Editor • Fragen, Antwort-Buttons &amp; Sekunden</h2>
+                    <p class="font-mono-mech text-[11px] text-[#D5CEBE]">Bearbeite Fragetext, die 4 Tipp-Antworten (A–D) und die Sekundenzeit</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="resetQuestionsToDefault()" class="tactile-btn bg-[#E9E2D2] text-[#181715] px-3 py-1.5 font-headline font-bold text-xs uppercase">
+                        ↺ Standard
+                    </button>
+                    <button type="button" onclick="downloadStandaloneWebsite()" class="tactile-btn bg-[#DFBE6F] text-[#181715] px-3 py-1.5 font-headline font-bold text-xs uppercase">
+                        ⬇ .HTML speichern
+                    </button>
+                    <button type="button" onclick="closeEditorModal()" class="tactile-btn bg-white text-[#181715] px-3 py-1.5 font-headline font-bold text-xs uppercase">
+                        ✕ Schließen
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kategorie-Tabs -->
+            <div class="p-3 bg-[#E9E2D2] border-b-2 border-[#181715] flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1.5" id="editor-cat-tabs">
+                    <button type="button" data-cat="markus" onclick="setEditorCategory('markus')" class="tactile-btn px-3 py-1.5 font-headline font-bold text-xs uppercase">Markus 1–4</button>
+                    <button type="button" data-cat="bibel" onclick="setEditorCategory('bibel')" class="tactile-btn px-3 py-1.5 font-headline font-bold text-xs uppercase">Bibel Allgemein</button>
+                    <button type="button" data-cat="sport" onclick="setEditorCategory('sport')" class="tactile-btn px-3 py-1.5 font-headline font-bold text-xs uppercase">Sport</button>
+                    <button type="button" data-cat="mathe" onclick="setEditorCategory('mathe')" class="tactile-btn px-3 py-1.5 font-headline font-bold text-xs uppercase">Mathe</button>
+                    <button type="button" data-cat="schaetzen" onclick="setEditorCategory('schaetzen')" class="tactile-btn px-3 py-1.5 font-headline font-bold text-xs uppercase">Schätzen &amp; Blitz</button>
+                </div>
+                <input id="editor-search-input" type="text" oninput="renderEditorUI()" placeholder="Frage suchen..." class="px-3 py-1.5 bg-white border-2 border-[#181715] text-xs font-medium w-48">
+            </div>
+
+            <!-- Neue Frage hinzufügen -->
+            <div class="p-3 bg-white border-b-2 border-[#181715] grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
+                <div class="md:col-span-4">
+                    <label class="block font-mono-mech text-[10px] font-bold uppercase mb-0.5">Neue Frage</label>
+                    <input id="new-q-text" type="text" placeholder="Fragetext eingeben..." class="w-full px-2 py-1.5 border-2 border-[#181715] text-xs">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block font-mono-mech text-[10px] font-bold uppercase mb-0.5 text-[#246A48]">Richtige Antwort</label>
+                    <input id="new-q-opt0" type="text" placeholder="Richtig..." class="w-full px-2 py-1.5 border-2 border-[#246A48] text-xs">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block font-mono-mech text-[10px] font-bold uppercase mb-0.5">Falsch 1</label>
+                    <input id="new-q-opt1" type="text" placeholder="Option 2..." class="w-full px-2 py-1.5 border border-[#181715] text-xs">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block font-mono-mech text-[10px] font-bold uppercase mb-0.5">Falsch 2 &amp; 3 (Komma)</label>
+                    <input id="new-q-opt23" type="text" placeholder="Option 3, Option 4" class="w-full px-2 py-1.5 border border-[#181715] text-xs">
+                </div>
+                <div class="md:col-span-1">
+                    <label class="block font-mono-mech text-[10px] font-bold uppercase mb-0.5">Sek.</label>
+                    <input id="new-q-time" type="number" value="40" min="10" max="180" class="w-full px-2 py-1.5 border-2 border-[#181715] text-xs font-mono-mech">
+                </div>
+                <div class="md:col-span-1">
+                    <button type="button" onclick="addNewQuestionInEditor()" class="tactile-btn w-full bg-[#246A48] text-white py-1.5 font-headline font-bold text-xs uppercase">
+                        + Neu
+                    </button>
+                </div>
+            </div>
+
+            <!-- Liste aller Fragen -->
+            <div id="editor-questions-list" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         JAVASCRIPT ENGINE (99 FRAGEN MIT SEKUNDEN, QR-CODE & LIVE-QUIZ)
+         =================================================================== -->
+    <script>
+        /* -------------------------------------------------------------------
+         * 1. KATEGORIEN, FARBEN & ANTWORT-SHAPES (KAHOOT-STIL)
+         * ------------------------------------------------------------------- */
+        const CATEGORY_KEYS = ['markus', 'bibel', 'sport', 'mathe', 'schaetzen'];
+
+        const CATEGORIES = {
+            markus: {
+                key: 'markus',
+                label: 'Markus 1–4',
+                desc: 'Bibelwissen zu Kapitel 1 bis 4',
+                bg: '#C63D2F',
+                text: '#FFFFFF'
+            },
+            bibel: {
+                key: 'bibel',
+                label: 'Bibel Allgemein',
+                desc: 'Detailfragen aus Altem & Neuem Testament',
+                bg: '#1F4E8C',
+                text: '#FFFFFF'
+            },
+            sport: {
+                key: 'sport',
+                label: 'Sport',
+                desc: 'Sportwissen, Rekorde & Fußball',
+                bg: '#D98A2B',
+                text: '#181715'
+            },
+            mathe: {
+                key: 'mathe',
+                label: 'Mathe',
+                desc: 'Kopfrechnen & Logik-Rätsel',
+                bg: '#6B346E',
+                text: '#FFFFFF'
+            },
+            schaetzen: {
+                key: 'schaetzen',
+                label: 'Schätzen & Blitz-Duell',
+                desc: 'Biblische Schätz- & 20s-Blitzfragen',
+                bg: '#246A48',
+                text: '#FFFFFF'
+            }
+        };
+
+        const CATEGORY_SVGS = {
+            markus: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>`,
+            bibel: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 6v14M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1V5z"/></svg>`,
+            sport: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 4h8v5a4 4 0 01-8 0V4z"/><path d="M6 5H4v2a3 3 0 003 3M18 5h2v2a3 3 0 01-3 3M12 13v5M8 21h8"/></svg>`,
+            mathe: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 13h2M14 13h2M8 17h2M14 17h2"/></svg>`,
+            schaetzen: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>`
+        };
+
+        const OPTION_STYLES = [
+            { letter: 'A', shape: '◆', bg: '#C63D2F', text: '#FFFFFF' },
+            { letter: 'B', shape: '▲', bg: '#1F4E8C', text: '#FFFFFF' },
+            { letter: 'C', shape: '●', bg: '#D98A2B', text: '#181715' },
+            { letter: 'D', shape: '■', bg: '#246A48', text: '#FFFFFF' }
+        ];
+
+        const PLAYER_COLORS = ['#C63D2F', '#1F4E8C', '#246A48', '#D98A2B', '#6B346E', '#3A434C'];
+
+        /* -------------------------------------------------------------------
+         * 2. WEB-AUDIO SOUND-EFFEKTE (OHNE EXTERNE AUDIO-URLS)
+         * ------------------------------------------------------------------- */
+        const SFX = {
+            ctx: null,
+            ensure() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            },
+            tone(freq, dur = 0.12, type = 'triangle', vol = 0.14, delay = 0) {
+                try {
+                    this.ensure();
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + dur);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + delay);
+                    osc.stop(this.ctx.currentTime + delay + dur);
+                } catch (e) {}
+            },
+            click() { this.tone(540, 0.06, 'triangle', 0.11); },
+            join() { this.tone(440, 0.08, 'sine', 0.1); this.tone(660, 0.12, 'triangle', 0.12, 0.06); },
+            tick() { this.tone(880, 0.045, 'sine', 0.09); },
+            buzzer() { this.tone(180, 0.35, 'sawtooth', 0.14); },
+            success() {
+                this.tone(523.25, 0.13, 'triangle', 0.15, 0);
+                this.tone(659.25, 0.13, 'triangle', 0.15, 0.09);
+                this.tone(783.99, 0.22, 'triangle', 0.17, 0.18);
+            },
+            fail() {
+                this.tone(250, 0.16, 'sawtooth', 0.11, 0);
+                this.tone(190, 0.24, 'sawtooth', 0.11, 0.12);
+            },
+            fanfare() {
+                const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                const times = [0, 0.12, 0.24, 0.36, 0.56, 0.72];
+                notes.forEach((n, idx) => this.tone(n, 0.22, 'triangle', 0.18, times[idx]));
+            }
+        };
+
+        /* -------------------------------------------------------------------
+         * 3. ALLE 99 FRAGEN INKL. EXAKTER SEKUNDENZEIT & 4 TIPP-ANTWORTEN
+         * ------------------------------------------------------------------- */
+        const DEFAULT_QUESTIONS = {
+            markus: [
+                {
+                    text: "Wie viele Kapitel hat das Markusevangelium?",
+                    sub: "",
+                    options: ["12 Kapitel", "16 Kapitel", "24 Kapitel", "28 Kapitel"],
+                    correctIdx: 1,
+                    solution: "16 Kapitel (damit ist es das kürzeste der vier Evangelien).",
+                    time: 40
+                },
+                {
+                    text: "Welches Prophetenzitat aus Maleachi bzw. Jesaja stellt Markus direkt an den Anfang seines Evangeliums (Mk 1,2–3), bevor Johannes der Täufer auftritt?",
+                    sub: "Nenne den Inhalt oder einen der beiden zitierten Propheten.",
+                    options: [
+                        "„Eine Stimme ruft in der Wüste: Bereitet den Weg des Herrn!“",
+                        "„Siehe, eine Jungfrau ist schwanger und wird einen Sohn gebären.“",
+                        "„Aus Ägypten habe ich meinen Sohn gerufen.“",
+                        "„Der Geist des Herrn ruht auf mir, weil er mich gesalbt hat.“"
+                    ],
+                    correctIdx: 0,
+                    solution: "„Ich sende meinen Boten vor dir her, der deinen Weg bereiten soll“ / „Eine Stimme ruft in der Wüste: Bereitet den Weg des Herrn!“ (Maleachi 3,1 und Jesaja 40,3).",
+                    time: 45
+                },
+                {
+                    text: "Aus welchem Tierhaar bestand das Gewand Johannes des Täufers in der Wüste (Mk 1,6)?",
+                    sub: "Markus 1,6",
+                    options: ["Schafwolle", "Ziegenhaar", "Kamelhaare", "Rosshaar"],
+                    correctIdx: 2,
+                    solution: "Aus Kamelhaaren (dazu trug er einen ledernen Gürtel um seine Hüften).",
+                    time: 35
+                },
+                {
+                    text: "In welcher Gestalt fuhr der Heilige Geist laut Markus 1,10 auf Jesus herab, als er nach der Taufe aus dem Jordan stieg?",
+                    sub: "Markus 1,10",
+                    options: ["Wie eine Feuerflamme", "Wie eine Taube", "Wie ein Adler", "Wie eine lichte Wolke"],
+                    correctIdx: 1,
+                    solution: "Wie eine Taube.",
+                    time: 35
+                },
+                {
+                    text: "Wie viele Tage blieb Jesus nach Markus 1,13 in der Wüste, während er vom Satan versucht wurde?",
+                    sub: "Genaue Zahl aus dem Markustext.",
+                    options: ["7 Tage", "12 Tage", "30 Tage", "40 Tage"],
+                    correctIdx: 3,
+                    solution: "40 Tage.",
+                    time: 35
+                },
+                {
+                    text: "Wie lauten die ersten wörtlich überlieferten Worte Jesu im Markusevangelium bei seiner Antrittspredigt in Galiläa (Mk 1,15)?",
+                    sub: "Markus 1,15",
+                    options: [
+                        "„Selig sind, die da geistlich arm sind!“",
+                        "„Die Zeit ist erfüllt, und das Reich Gottes ist nahe herbeigekommen.“",
+                        "„Ich bin der Weg und die Wahrheit und das Leben.“",
+                        "„Folgt mir nach; ich will euch zu Menschenfischern machen!“"
+                    ],
+                    correctIdx: 1,
+                    solution: "„Die Zeit ist erfüllt, und das Reich Gottes ist nahe herbeigekommen. Tut Buße und glaubt an das Evangelium!“",
+                    time: 45
+                },
+                {
+                    text: "Wie hieß der Vater der beiden Brüder Jakobus und Johannes, den sie bei ihrer Berufung am See von Galiläa im Boot zurückließen (Mk 1,20)?",
+                    sub: "Markus 1,19–20",
+                    options: ["Alphäus", "Zebedäus", "Jona", "Zacharias"],
+                    correctIdx: 1,
+                    solution: "Zebedäus.",
+                    time: 35
+                },
+                {
+                    text: "In welcher Stadt lehrte Jesus am Sabbat in der Synagoge, als ein unreiner Geist ihn „der Heilige Gottes“ nannte (Mk 1,21–24)?",
+                    sub: "Markus 1,21–28",
+                    options: ["Nazareth", "Betsaida", "Kapernaum", "Jericho"],
+                    correctIdx: 2,
+                    solution: "In Kapernaum.",
+                    time: 35
+                },
+                {
+                    text: "Wessen Schwiegermutter heilte Jesus in Kapernaum vom Fieber (Mk 1,30)?",
+                    sub: "Markus 1,29–31",
+                    options: [
+                        "Die Schwiegermutter des Simon (Petrus)",
+                        "Die Schwiegermutter des Andreas",
+                        "Die Schwiegermutter des Levi",
+                        "Die Schwiegermutter des Jakobus"
+                    ],
+                    correctIdx: 0,
+                    solution: "Die Schwiegermutter des Simon (Petrus).",
+                    time: 35
+                },
+                {
+                    text: "Warum warteten die Bewohner von Kapernaum in Markus 1,32 bis zum Sonnenuntergang, bevor sie alle Kranken zu Jesus brachten?",
+                    sub: "Jüdische Zeitrechnung beachten.",
+                    options: [
+                        "Weil Jesus tagsüber auf dem Berg betete",
+                        "Weil erst mit Sonnenuntergang der Sabbat endete",
+                        "Weil die Stadttore erst abends geöffnet wurden",
+                        "Weil es mittags zu heiß für die Kranken war"
+                    ],
+                    correctIdx: 1,
+                    solution: "Weil erst mit Sonnenuntergang der Sabbat endete und man wieder Kranke bzw. Lasten tragen durfte.",
+                    time: 45
+                },
+                {
+                    text: "Wem sollte sich der geheilte Aussätzige laut Jesu Anweisung in Markus 1,44 zeigen, nachdem er niemandem sonst etwas sagen sollte?",
+                    sub: "Markus 1,44",
+                    options: ["Dem Synagogenvorsteher", "Dem Priester", "Dem römischen Hauptmann", "Johannes dem Täufer"],
+                    correctIdx: 1,
+                    solution: "Dem Priester (und das von Mose gebotene Opfer zur Reinigung darbringen).",
+                    time: 40
+                },
+                {
+                    text: "Welchen Satz sagte Jesus in Markus 2,5 zuerst zu dem Gelähmten, der durch das abgedeckte Dach herabgelassen wurde?",
+                    sub: "Nicht die Heilung kam zuerst!",
+                    options: [
+                        "„Steh auf, nimm dein Bett und geh heim!“",
+                        "„Dein Glaube hat dir geholfen!“",
+                        "„Mein Sohn, deine Sünden sind dir vergeben.“",
+                        "„Was willst du, dass ich dir tun soll?“"
+                    ],
+                    correctIdx: 2,
+                    solution: "„Mein Sohn, deine Sünden sind dir vergeben.“",
+                    time: 40
+                },
+                {
+                    text: "Wie hieß der Vater des Zöllners Levi, den Jesus in Markus 2,14 am Zollhaus berief?",
+                    sub: "Markus 2,14",
+                    options: ["Zebedäus", "Bartholomäus", "Alphäus", "Timäus"],
+                    correctIdx: 2,
+                    solution: "Alphäus („Levi, der Sohn des Alphäus“).",
+                    time: 40
+                },
+                {
+                    text: "Unter welchem Hohenpriester aß König David laut Jesu Antwort in Markus 2,26 die Schaubrote im Haus Gottes?",
+                    sub: "Markus 2,25–26",
+                    options: ["Kajaphas", "Hannas", "Abjatar", "Zadok"],
+                    correctIdx: 2,
+                    solution: "Zur Zeit des Hohenpriesters Abjatar.",
+                    time: 45
+                },
+                {
+                    text: "Mit welcher politischen Gruppierung verbündeten sich die Pharisäer nach der Sabbatheilung der verdorrten Hand (Mk 3,6), um Jesus umzubringen?",
+                    sub: "Markus 3,6",
+                    options: [
+                        "Mit den Sadduzäern",
+                        "Mit den Anhängern des Herodes (Herodianern)",
+                        "Mit den Zeloten",
+                        "Mit den Essenern"
+                    ],
+                    correctIdx: 1,
+                    solution: "Mit den Anhängern des Herodes (Herodianern).",
+                    time: 40
+                },
+                {
+                    text: "Welchen aramäischen Beinamen gab Jesus in Markus 3,17 den Zebedäus-Söhnen Jakobus und Johannes?",
+                    sub: "Markus 3,17 (bedeutet „Donnersöhne“).",
+                    options: ["Kephas", "Boanerges", "Barnabas", "Maranatha"],
+                    correctIdx: 1,
+                    solution: "Boanerges.",
+                    time: 40
+                },
+                {
+                    text: "Durch welchen Obersten der Dämonen trieb Jesus laut den Schriftgelehrten aus Jerusalem angeblich die Dämonen aus (Mk 3,22)?",
+                    sub: "Markus 3,22",
+                    options: ["Legion", "Beelzebul", "Mammon", "Asmodäus"],
+                    correctIdx: 1,
+                    solution: "Durch Beelzebul.",
+                    time: 40
+                },
+                {
+                    text: "Wen bezeichnete Jesus in Markus 3,35 als seinen wahren Bruder, seine Schwester und seine Mutter?",
+                    sub: "Markus 3,31–35",
+                    options: [
+                        "Die zwölf Apostel",
+                        "Jeden, der den Willen Gottes tut",
+                        "Alle Bewohner von Galiläa",
+                        "Die Armen und Kranken"
+                    ],
+                    correctIdx: 1,
+                    solution: "Jeden, der den Willen Gottes tut („Wer den Willen Gottes tut, der ist mein Bruder und meine Schwester und meine Mutter“).",
+                    time: 40
+                },
+                {
+                    text: "Nenne alle vier Bodenarten aus dem Gleichnis vom Sämann in Markus 4,3–8 in der richtigen Reihenfolge!",
+                    sub: "Von der ersten bis zur fruchtbaren Erde.",
+                    options: [
+                        "Weg – felsiger Boden – Dornen – guter Boden",
+                        "Felsiger Boden – Weg – guter Boden – Dornen",
+                        "Dornen – Weg – felsiger Boden – guter Boden",
+                        "Weg – Dornen – felsiger Boden – guter Boden"
+                    ],
+                    correctIdx: 0,
+                    solution: "1. Auf den Weg, 2. Auf felsigen Boden, 3. Unter die Dornen, 4. Auf guten Boden.",
+                    time: 45
+                },
+                {
+                    text: "Welche drei Ertragsstufen nennt Jesus beim guten Boden im Gleichnis vom Sämann (Mk 4,8)?",
+                    sub: "Drei Zahlen in aufsteigender Reihenfolge.",
+                    options: [
+                        "Zehnfach, zwanzigfach und fünfzigfach",
+                        "Zwanzigfach, fünfzigfach und hundertfach",
+                        "Dreißigfach, sechzigfach und hundertfach",
+                        "Vierzigfach, siebzigfach und hundertfach"
+                    ],
+                    correctIdx: 2,
+                    solution: "Dreißigfach, sechzigfach und hundertfach.",
+                    time: 35
+                },
+                {
+                    text: "Welches Gleichnis steht ausschließlich im Markusevangelium (Mk 4,26–29) und beschreibt einen Bauern, der schläft, während die Saat von selbst aufgeht?",
+                    sub: "Name des Gleichnisses in Kapitel 4.",
+                    options: [
+                        "Das Gleichnis vom Unkraut unter dem Weizen",
+                        "Das Gleichnis von der selbstwachsenden Saat",
+                        "Das Gleichnis vom Schatz im Acker",
+                        "Das Gleichnis von den bösen Weingärtnern"
+                    ],
+                    correctIdx: 1,
+                    solution: "Das Gleichnis von der selbstwachsenden Saat.",
+                    time: 45
+                },
+                {
+                    text: "Mit welchem Samenkorn vergleicht Jesus das Reich Gottes in Markus 4,30–32, das kleiner ist als alle Samen auf Erden?",
+                    sub: "Markus 4,31",
+                    options: ["Mit einem Weizenkorn", "Mit einem Feigenkern", "Mit einem Senfkorn", "Mit einem Olivenkern"],
+                    correctIdx: 2,
+                    solution: "Mit einem Senfkorn.",
+                    time: 35
+                },
+                {
+                    text: "An welcher Stelle im Boot schlief Jesus auf einem Kissen, als der heftige Sturm auf dem See losbrach (Mk 4,38)?",
+                    sub: "Markus 4,38",
+                    options: ["Vorne am Bug", "In der Mitte beim Mast", "Hinten im Boot (am Heck)", "Unter Deck im Laderaum"],
+                    correctIdx: 2,
+                    solution: "Hinten im Boot (am Heck).",
+                    time: 40
+                },
+                {
+                    text: "Mit welchen zwei exakten Worten bedrohte Jesus den Wind und das aufgewühlte Meer in Markus 4,39?",
+                    sub: "Markus 4,39",
+                    options: ["„Weiche! Zurück!“", "„Schweig! Verstumme!“", "„Friede! Ruhe!“", "„Halt ein! Stille!“"],
+                    correctIdx: 1,
+                    solution: "„Schweig! Verstumme!“ (bzw. „Schweig und verstumme!“).",
+                    time: 40
+                },
+                {
+                    text: "Welche Frage stellten die Jünger einander voller Furcht nach der Sturmstillung am Ende von Kapitel 4 (Mk 4,41)?",
+                    sub: "Schlussvers von Markus 4.",
+                    options: [
+                        "„Warum haben wir so wenig Glauben?“",
+                        "„Wer ist denn dieser, dass ihm auch der Wind und das Meer gehorsam sind?“",
+                        "„Wohin sollen wir nun fahren?“",
+                        "„Ist dies nicht der Sohn Davids?“"
+                    ],
+                    correctIdx: 1,
+                    solution: "„Wer ist denn dieser, dass ihm auch der Wind und das Meer gehorsam sind?“",
+                    time: 40
+                },
+                {
+                    text: "Wohin stellt man laut Jesu Vergleich in Markus 4,21 eine Öllampe, statt sie unter den Scheffel oder unter das Bett zu stellen?",
+                    sub: "Markus 4,21",
+                    options: ["Auf das Fensterbrett", "Auf den Leuchter", "Vor die Haustür", "Auf den Esstisch"],
+                    correctIdx: 1,
+                    solution: "Auf den Leuchter.",
+                    time: 35
+                }
+            ],
+            bibel: [
+                {
+                    text: "Welche drei konkreten Salbungs-Aufträge erteilte Gott dem Propheten Elia am Berg Horeb (1. Könige 19,15–16)?",
+                    sub: "Zwei Könige und ein Propheten-Nachfolger.",
+                    options: [
+                        "Hasael (König Aram), Jehu (König Israel), Elisa (Prophet)",
+                        "Saul, David und Salomo",
+                        "Ben-Hadad, Ahab und Micha",
+                        "Josia, Hiskia und Jeremia"
+                    ],
+                    correctIdx: 0,
+                    solution: "Hasael zum König über Aram, Jehu zum König über Israel und Elisa zum Propheten an seiner statt salben.",
+                    time: 45
+                },
+                {
+                    text: "Welches Hofamt bekleidete Nehemia beim persischen König Artaxerxes I., bevor er nach Jerusalem reiste (Nehemia 2,1)?",
+                    sub: "Nehemia 1,11 / 2,1",
+                    options: ["Kanzler und Schreiber", "Mundschenk des Königs", "Oberster Feldhauptmann", "Schatzmeister"],
+                    correctIdx: 1,
+                    solution: "Er war Mundschenk des Königs.",
+                    time: 40
+                },
+                {
+                    text: "Zu wessen Füßen legten die Zeugen bei der Steinigung des Stephanus ihre Kleider ab (Apostelgeschichte 7,58)?",
+                    sub: "Apostelgeschichte 7,58",
+                    options: ["Gamaliel", "Saulus", "Kajaphas", "Barnabas"],
+                    correctIdx: 1,
+                    solution: "Zu den Füßen des jungen Mannes Saulus.",
+                    time: 40
+                },
+                {
+                    text: "Welchen Doppel-Titel trug Melchisedek bei seiner Begegnung mit Abraham in 1. Mose 14,18?",
+                    sub: "König und Priester – wovon genau?",
+                    options: [
+                        "König von Jericho und Prophet des Herrn",
+                        "König von Salem und Priester Gottes des Höchsten",
+                        "Fürst von Hebron und Richter Israels",
+                        "König von Sodom und Hoherpriester"
+                    ],
+                    correctIdx: 1,
+                    solution: "König von Salem und Priester Gottes des Höchsten.",
+                    time: 40
+                },
+                {
+                    text: "Mit welchem Gegenstand erbat Richter Gideon auf der Tenne zweimal hintereinander ein Tau-Zeichen von Gott (Richter 6,36–40)?",
+                    sub: "Richter 6,37",
+                    options: [
+                        "Mit einem Tonkrug",
+                        "Mit einem geschorenen Schaffell (Vlies)",
+                        "Mit einem Leinentuch",
+                        "Mit einem hölzernen Stab"
+                    ],
+                    correctIdx: 1,
+                    solution: "Mit einem geschorenen Schaffell (Vlies).",
+                    time: 40
+                },
+                {
+                    text: "Welche zwei griechischen Philosophenschulen diskutierten mit Paulus in Athen vor seiner Areopag-Rede (Apostelgeschichte 17,18)?",
+                    sub: "Apostelgeschichte 17,18",
+                    options: [
+                        "Platoniker und Aristoteliker",
+                        "Epikureer und Stoiker",
+                        "Kyniker und Skeptiker",
+                        "Pythagoreer und Sophisten"
+                    ],
+                    correctIdx: 1,
+                    solution: "Epikureer und Stoiker.",
+                    time: 45
+                },
+                {
+                    text: "Welche zwei Flüsse in Damaskus hielt der aussätzige Feldhauptmann Naaman für besser als alle Wasser Israels (2. Könige 5,12)?",
+                    sub: "2. Könige 5,12",
+                    options: ["Euphrat und Tigris", "Abana und Parpar", "Arnon und Jabbok", "Kischon und Kidron"],
+                    correctIdx: 1,
+                    solution: "Abana und Parpar.",
+                    time: 45
+                },
+                {
+                    text: "Nenne mindestens fünf der sieben Gemeinden in Kleinasien, an die in der Offenbarung des Johannes (Offb 2–3) Sendschreiben gerichtet sind!",
+                    sub: "Tippe die Gruppe an, in der alle 5 Städte echte Offenbarungs-Gemeinden sind!",
+                    options: [
+                        "Ephesus, Smyrna, Pergamon, Thyatira, Sardes",
+                        "Ephesus, Korinth, Philippi, Thessalonich, Rom",
+                        "Smyrna, Athen, Sardes, Galatien, Laodizea",
+                        "Pergamon, Kolossä, Antiochia, Philadelphia, Kreta"
+                    ],
+                    correctIdx: 0,
+                    solution: "Ephesus, Smyrna, Pergamon, Thyatira, Sardes, Philadelphia und Laodizea.",
+                    time: 45
+                },
+                {
+                    text: "In den Tempel welches philistäischen Gottes wurde die erbeutete Bundeslade in Aschdod gestellt (1. Samuel 5,2)?",
+                    sub: "1. Samuel 5,2",
+                    options: ["Baal", "Dagon", "Moloch", "Astarte"],
+                    correctIdx: 1,
+                    solution: "In den Tempel Dagons.",
+                    time: 40
+                },
+                {
+                    text: "Welche drei Dinge ließ der Vater im Gleichnis vom verlorenen Sohn (Lukas 15,22) seinem heimgekehrten Sohn sofort anlegen?",
+                    sub: "Noch bevor das gemästete Kalb geschlachtet wurde!",
+                    options: [
+                        "Goldkette, Krone und Purpurmantel",
+                        "Bestes Gewand, Ring an die Hand und Schuhe an die Füße",
+                        "Gürtel, Sandalen und Gebetsmantel",
+                        "Leinenrock, Stab und Siegelring"
+                    ],
+                    correctIdx: 1,
+                    solution: "Das beste Gewand, einen Ring an seine Hand und Schuhe an seine Füße.",
+                    time: 40
+                },
+                {
+                    text: "Welcher König der Moabiter heuerte den Seher Bileam an, um das Volk Israel zu verfluchen (4. Mose 22,2–6)?",
+                    sub: "4. Mose 22,2",
+                    options: ["König Sihon", "König Og", "König Balak", "König Eglon"],
+                    correctIdx: 2,
+                    solution: "König Balak (Sohn Zippors).",
+                    time: 40
+                },
+                {
+                    text: "Bei welcher samaritanischen Stadt lag der Jakobsbrunnen, an dem Jesus mit der Frau sprach (Johannes 4,5)?",
+                    sub: "Johannes 4,5",
+                    options: ["Samaria", "Sychar", "Sichem", "Siloh"],
+                    correctIdx: 1,
+                    solution: "Bei der Stadt Sychar.",
+                    time: 40
+                },
+                {
+                    text: "Wie lauteten die babylonischen Namen der drei Freunde Daniels, die sich weigerten, Nebukadnezars goldenes Standbild anzubeten (Daniel 3,12)?",
+                    sub: "Daniel 3,12 (alle drei Namen nennen)",
+                    options: [
+                        "Hananja, Mischaël und Asarja",
+                        "Schadrach, Meschach und Abed-Nego",
+                        "Beltschazar, Arioch und Melzar",
+                        "Sanballat, Tobija und Geschem"
+                    ],
+                    correctIdx: 1,
+                    solution: "Schadrach, Meschach und Abed-Nego.",
+                    time: 40
+                },
+                {
+                    text: "Wie hieß die Purpurhändlerin aus Thyatira, die in Philippi durch Paulus zum Glauben kam und getauft wurde (Apostelgeschichte 16,14)?",
+                    sub: "Apostelgeschichte 16,14",
+                    options: ["Priszilla", "Lydia", "Phöbe", "Tabita"],
+                    correctIdx: 1,
+                    solution: "Lydia.",
+                    time: 35
+                },
+                {
+                    text: "Mit welchem Gleichnis konfrontierte der Prophet Nathan König David nach dessen Vergehen an Uria und Bathseba (2. Samuel 12,1–4)?",
+                    sub: "2. Samuel 12,1–4",
+                    options: [
+                        "Vom verlorenen Schaf",
+                        "Vom reichen Mann, der das einzige Lamm des Armen nahm",
+                        "Vom unfruchtbaren Feigenbaum",
+                        "Vom ungerechten Haushalter"
+                    ],
+                    correctIdx: 1,
+                    solution: "Mit dem Gleichnis vom reichen Mann mit vielen Herden, der einem armen Mann sein einziges kleines Lamm wegnahm, um einen Gast zu bewirten.",
+                    time: 45
+                },
+                {
+                    text: "Wem erschien der auferstandene Christus laut Paulus’ Aufzählung in 1. Korinther 15,5 als Erstem unter den Jüngern?",
+                    sub: "1. Korinther 15,5",
+                    options: ["Johannes", "Kephas (Petrus)", "Jakobus", "Thomas"],
+                    correctIdx: 1,
+                    solution: "Kephas (Petrus).",
+                    time: 40
+                },
+                {
+                    text: "Welcher persische Großkönig erließ im ersten Jahr seiner Herrschaft das Edikt zum Wiederaufbau des Tempels in Jerusalem (Esra 1,1)?",
+                    sub: "Esra 1,1 (auch bei Jesaja 44,28 angekündigt)",
+                    options: ["König Darius", "König Kyrus (Kyros II.)", "König Xerxes", "König Artaxerxes"],
+                    correctIdx: 1,
+                    solution: "König Kyrus (Kyros II.).",
+                    time: 40
+                },
+                {
+                    text: "Auf welcher Straße wurde der Reisende im Gleichnis vom barmherzigen Samariter von Räubern überfallen (Lukas 10,30)?",
+                    sub: "Lukas 10,30",
+                    options: [
+                        "Von Jerusalem nach Betlehem",
+                        "Von Jerusalem hinab nach Jericho",
+                        "Von Nazareth nach Kapernaum",
+                        "Von Jerusalem nach Emmaus"
+                    ],
+                    correctIdx: 1,
+                    solution: "Auf dem Weg von Jerusalem hinab nach Jericho.",
+                    time: 40
+                },
+                {
+                    text: "Wie hieß der höchste Beamte des Perserkönigs Ahasveros, der alle Juden im Reich vernichten wollte (Ester 3,5–6)?",
+                    sub: "Buch Ester 3",
+                    options: ["Mordechai", "Haman", "Hegai", "Memuchan"],
+                    correctIdx: 1,
+                    solution: "Haman (der Agagiter).",
+                    time: 35
+                },
+                {
+                    text: "In wessen Dienst stand der äthiopische Kämmerer, dem Philippus auf der Straße nach Gaza begegnete (Apostelgeschichte 8,27)?",
+                    sub: "Apostelgeschichte 8,27",
+                    options: [
+                        "Des Kaisers Tiberius",
+                        "Der Kandake, Königin der Äthiopier",
+                        "Des Königs Herodes Agrippa",
+                        "Des Statthalters Felix"
+                    ],
+                    correctIdx: 1,
+                    solution: "Im Dienst der Kandake, der Königin der Äthiopier (als ihr Schatzmeister).",
+                    time: 45
+                },
+                {
+                    text: "Wie hieß der Ort zuvor, bevor Jakob ihn nach seinem Traum von der Himmelsleiter „Bethel“ nannte (1. Mose 28,19)?",
+                    sub: "1. Mose 28,19",
+                    options: ["Ai", "Lus", "Pnuel", "Schechem"],
+                    correctIdx: 1,
+                    solution: "Lus.",
+                    time: 40
+                },
+                {
+                    text: "Aus welcher nordafrikanischen Stadt stammte Simon, der gezwungen wurde, Jesu Kreuz zu tragen (Matthäus 27,32)?",
+                    sub: "Matthäus 27,32",
+                    options: ["Alexandria", "Kyrene", "Karthago", "Memphis"],
+                    correctIdx: 1,
+                    solution: "Aus Kyrene (Simon von Kyrene).",
+                    time: 35
+                },
+                {
+                    text: "Wie viele Jahre sollte die Verbannung Judas in Babel nach der Ankündigung des Propheten Jeremia dauern (Jeremia 25,11)?",
+                    sub: "Jeremia 25,11",
+                    options: ["40 Jahre", "50 Jahre", "70 Jahre", "100 Jahre"],
+                    correctIdx: 2,
+                    solution: "70 Jahre.",
+                    time: 35
+                },
+                {
+                    text: "In welcher Hafenstadt wohnte der römische Hauptmann Kornelius, zu dem Petrus gesandt wurde (Apostelgeschichte 10,1)?",
+                    sub: "Apostelgeschichte 10,1",
+                    options: ["Joppe", "Cäsarea", "Tyrus", "Troas"],
+                    correctIdx: 1,
+                    solution: "In Cäsarea.",
+                    time: 40
+                },
+                {
+                    text: "Welche Blasinstrumente trugen die sieben Priester beim Umzug um die Stadt Jericho vor der Bundeslade her (Josua 6,4)?",
+                    sub: "Josua 6,4",
+                    options: [
+                        "Silbertrompeten",
+                        "Sieben Widderhörner (Schofarhörner)",
+                        "Flöten aus Buchsbaum",
+                        "Kupferhörner"
+                    ],
+                    correctIdx: 1,
+                    solution: "Sieben Widderhörner (Posaunen / Schofarhörner).",
+                    time: 40
+                }
+            ],
+            sport: [
+                {
+                    text: "Wie viele Plätze hat die Schüco Arena?",
+                    sub: "",
+                    options: ["21.500 Plätze", "26.750 Plätze", "31.200 Plätze", "18.900 Plätze"],
+                    correctIdx: 1,
+                    solution: "26.750 Plätze (zwischen 26.000 und 27.000 zählt).",
+                    time: 40
+                },
+                {
+                    text: "Wer ist aktueller Formel 1 Weltmeister?",
+                    sub: "",
+                    options: ["Max Verstappen", "Lando Norris", "Kimi Antonelli", "Charles Leclerc"],
+                    correctIdx: 2,
+                    solution: "Kimi Antonelli.",
+                    time: 40
+                },
+                {
+                    text: "Wer ist der bestplazierteste Deutsche in der Darts-Weltrangliste?",
+                    sub: "",
+                    options: ["Gabriel Clemens", "Martin Schindler", "Ricardo Pietreczko", "Max Hopp"],
+                    correctIdx: 1,
+                    solution: "Martin Schindler (Platz 11).",
+                    time: 40
+                },
+                {
+                    text: "In welcher zählweise wird beim Tennis gezählt?",
+                    sub: "",
+                    options: ["10, 20, 30, Satz", "15, 30, 40, AD", "1, 2, 3, Match", "5, 10, 15, Punkt"],
+                    correctIdx: 1,
+                    solution: "15, 30, 40, AD.",
+                    time: 40
+                },
+                {
+                    text: "Wer ist der aktuelle Cheftrainer bei Arminia Bielefeld?",
+                    sub: "",
+                    options: ["Mitch Kniat", "Oliver Kirch", "Uwe Koschinat", "Daniel Scherning"],
+                    correctIdx: 1,
+                    solution: "Oliver Kirch.",
+                    time: 40
+                },
+                {
+                    text: "Wie viele Punkte bekommt man bei einem Sieg in der Formel 1?",
+                    sub: "",
+                    options: ["10 Punkte", "20 Punkte", "25 Punkte", "30 Punkte"],
+                    correctIdx: 2,
+                    solution: "25 Punkte.",
+                    time: 35
+                },
+                {
+                    text: "Wie lang ist eine offizielle Marathon-Distanz?",
+                    sub: "Klassiker der Leichtathletik.",
+                    options: ["40,000 Kilometer", "42,195 Kilometer", "45,500 Kilometer", "38,195 Kilometer"],
+                    correctIdx: 1,
+                    solution: "42,195 Kilometer.",
+                    time: 40
+                },
+                {
+                    text: "Welche fünf Farben haben die fünf Ringe auf der olympischen Flagge?",
+                    sub: "Alle 5 Farben auf weißem Grund.",
+                    options: [
+                        "Blau, Gelb, Schwarz, Grün und Rot",
+                        "Blau, Weiß, Schwarz, Grün und Rot",
+                        "Blau, Gelb, Orange, Grün und Rot",
+                        "Blau, Gelb, Schwarz, Lila und Rot"
+                    ],
+                    correctIdx: 0,
+                    solution: "Blau, Gelb, Schwarz, Grün und Rot.",
+                    time: 35
+                },
+                {
+                    text: "Wie viel Punkte zählen beim Basketball beim Freiwurf und ein normaler Korb?",
+                    sub: "Standard-Treffer aus dem Feld.",
+                    options: [
+                        "Freiwurf 1 Punkt; Korb 2 Punkte",
+                        "Freiwurf 2 Punkte; Korb 3 Punkte",
+                        "Freiwurf 1 Punkt; Korb 3 Punkte",
+                        "Beides zählt 2 Punkte"
+                    ],
+                    correctIdx: 0,
+                    solution: "Freiwurf 1 Punkt; Korb 2 Punkte (außerhalb der Dreierlinie 3 Punkte).",
+                    time: 40
+                },
+                {
+                    text: "Welches Land hat bisher die meisten Fußball-Weltmeisterschaften der Männer gewonnen?",
+                    sub: "5 Titel insgesamt.",
+                    options: [
+                        "Deutschland (4 Titel)",
+                        "Italien (4 Titel)",
+                        "Brasilien (5 Titel)",
+                        "Argentinien (3 Titel)"
+                    ],
+                    correctIdx: 2,
+                    solution: "Brasilien (1958, 1962, 1970, 1994, 2002).",
+                    time: 30
+                },
+                {
+                    text: "Wie viele Sätze muss ein Mann bei einem Grand-Slam-Turnier im Tennis gewinnen, um das Match zu entscheiden?",
+                    sub: "Best-of-Five-Modus.",
+                    options: ["2 Gewinnsätze", "3 Gewinnsätze", "4 Gewinnsätze", "5 Gewinnsätze"],
+                    correctIdx: 1,
+                    solution: "3 Gewinnsätze.",
+                    time: 40
+                },
+                {
+                    text: "Wie viele Feldspieler (ohne Torwart) stehen beim Handball pro Mannschaft auf dem Feld?",
+                    sub: "Insgesamt sind es 7 Spieler.",
+                    options: ["5 Feldspieler", "6 Feldspieler", "7 Feldspieler", "8 Feldspieler"],
+                    correctIdx: 1,
+                    solution: "6 Feldspieler (plus 1 Torwart = 7).",
+                    time: 40
+                },
+                {
+                    text: "Welche Sportart wird bei den Wimbledon-Meisterschaften traditionell auf Rasen gespielt?",
+                    sub: "Bekanntestes Turnier der Welt.",
+                    options: ["Badminton", "Tennis", "Cricket", "Golf"],
+                    correctIdx: 1,
+                    solution: "Tennis.",
+                    time: 30
+                },
+                {
+                    text: "Welche zwei Disziplinen gehören zum Biathlon im Wintersport?",
+                    sub: "Ausdauer + Präzision.",
+                    options: [
+                        "Skispringen und Skilanglauf",
+                        "Skilanglauf und Sportschießen",
+                        "Abfahrt und Slalom",
+                        "Eisschnelllauf und Curling"
+                    ],
+                    correctIdx: 1,
+                    solution: "Skilanglauf und Sportschießen.",
+                    time: 25
+                }
+            ],
+            mathe: [
+                {
+                    text: "125 × 16",
+                    sub: "",
+                    options: ["1.800", "2.000", "2.250", "1.950"],
+                    correctIdx: 1,
+                    solution: "2.000.",
+                    time: 45
+                },
+                {
+                    text: "Ein Preis von 200 € wird um 20% gesenkt. Wie hoch ist er danach?",
+                    sub: "",
+                    options: ["180 €", "160 €", "140 €", "175 €"],
+                    correctIdx: 1,
+                    solution: "160 €.",
+                    time: 35
+                },
+                {
+                    text: "48 × 25 - 375",
+                    sub: "",
+                    options: ["725", "825", "925", "875"],
+                    correctIdx: 1,
+                    solution: "825 (48 × 25 = 1.200; 1.200 − 375 = 825).",
+                    time: 45
+                },
+                {
+                    text: "Kopfrechnen: Was ergibt 17 × 6 + 18?",
+                    sub: "Ohne Taschenrechner!",
+                    options: ["110", "120", "130", "118"],
+                    correctIdx: 1,
+                    solution: "120 (17 × 6 = 102; 102 + 18 = 120).",
+                    time: 40
+                },
+                {
+                    text: "Zahlenfolge fortsetzen: 2, 6, 12, 20, 30, ___?",
+                    sub: "Schau auf die Abstände zwischen den Zahlen!",
+                    options: ["38", "40", "42", "44"],
+                    correctIdx: 2,
+                    solution: "42 (Abstände: +4, +6, +8, +10, +12).",
+                    time: 35
+                },
+                {
+                    text: "Wie viele Sekunden haben 2,5 Stunden insgesamt?",
+                    sub: "1 Stunde = 3.600 Sekunden.",
+                    options: ["7.200 Sekunden", "8.500 Sekunden", "9.000 Sekunden", "9.600 Sekunden"],
+                    correctIdx: 2,
+                    solution: "9.000 Sekunden (2,5 × 60 = 150 Minuten; 150 × 60 = 9.000).",
+                    time: 40
+                },
+                {
+                    text: "Ein Rechteck hat einen Umfang von 36 cm. Eine Seite ist 11 cm lang. Wie groß ist der Flächeninhalt des Rechtecks?",
+                    sub: "Erst die zweite Seite berechnen!",
+                    options: ["66 cm²", "77 cm²", "88 cm²", "99 cm²"],
+                    correctIdx: 1,
+                    solution: "77 cm² (Zweite Seite = (36 − 22) / 2 = 7 cm; 11 × 7 = 77 cm²).",
+                    time: 45
+                },
+                {
+                    text: "In einer Gruppe von 6 Personen stößt jeder genau einmal mit jedem anderen an. Wie viele Gläserklänge gibt es insgesamt?",
+                    sub: "Klassisches Handschlag-Problem!",
+                    options: ["12 Gläserklänge", "15 Gläserklänge", "18 Gläserklänge", "30 Gläserklänge"],
+                    correctIdx: 1,
+                    solution: "15 Gläserklänge (5 + 4 + 3 + 2 + 1 = 15).",
+                    time: 40
+                },
+                {
+                    text: "Wie viel Prozent sind 45 von 180?",
+                    sub: "Kürzen hilft!",
+                    options: ["20 %", "25 %", "30 %", "35 %"],
+                    correctIdx: 1,
+                    solution: "25 % (45 / 180 = 1 / 4 = 25 %).",
+                    time: 45
+                },
+                {
+                    text: "Ein Buch kostet nach 20 % Rabatt noch 24 Euro. Wie hoch war der ursprüngliche Preis vor dem Rabatt?",
+                    sub: "80 % entsprechen 24 Euro.",
+                    options: ["28,80 Euro", "30,00 Euro", "32,00 Euro", "29,00 Euro"],
+                    correctIdx: 1,
+                    solution: "30 Euro (24 / 0,8 = 30).",
+                    time: 45
+                },
+                {
+                    text: "Wenn 3 Bäcker in 3 Stunden 300 Brote backen – wie viele Brote backen dann 6 Bäcker in 6 Stunden?",
+                    sub: "Vorsicht, doppelte Falle!",
+                    options: ["600 Brote", "900 Brote", "1.200 Brote", "1.800 Brote"],
+                    correctIdx: 2,
+                    solution: "1.200 Brote (Doppelt so viele Bäcker × doppelt so viel Zeit = 4-fache Menge: 4 × 300 = 1.200).",
+                    time: 35
+                },
+                {
+                    text: "Ein Zug fährt 120 km/h schnell. Wie weit kommt er in 35 Minuten?",
+                    sub: "2 km pro Minute!",
+                    options: ["60 Kilometer", "65 Kilometer", "70 Kilometer", "75 Kilometer"],
+                    correctIdx: 2,
+                    solution: "70 Kilometer (120 km/h = 2 km/min; 2 × 35 = 70 km).",
+                    time: 45
+                },
+                {
+                    text: "Was ist größer: 3/4 von 80 oder 2/3 von 96?",
+                    sub: "Beide Werte ausrechnen!",
+                    options: [
+                        "3/4 von 80 (= 60)",
+                        "2/3 von 96 (= 64)",
+                        "Beide sind genau gleich groß",
+                        "Kann man nicht berechnen"
+                    ],
+                    correctIdx: 1,
+                    solution: "2/3 von 96 ist größer (2/3 von 96 = 64; 3/4 von 80 = 60).",
+                    time: 45
+                }
+            ],
+            schaetzen: [
+                {
+                    text: "Schätzfrage: Wie viele Verse umfasst Markus Kapitel 4 insgesamt?",
+                    sub: "Markus 4,1 bis zum Schlussvers.",
+                    options: ["29 Verse", "35 Verse", "41 Verse", "48 Verse"],
+                    correctIdx: 2,
+                    solution: "41 Verse (Markus 4,1–41).",
+                    time: 30
+                },
+                {
+                    text: "Schätzfrage: Aus wie vielen einzelnen Büchern besteht eine evangelische Standard-Bibel (Altes + Neues Testament zusammen)?",
+                    sub: "39 AT + 27 NT",
+                    options: ["60 Bücher", "66 Bücher", "72 Bücher", "76 Bücher"],
+                    correctIdx: 1,
+                    solution: "66 Bücher (39 im Alten Testament + 27 im Neuen Testament).",
+                    time: 30
+                },
+                {
+                    text: "20-Sekunden-Blitzrunde: Nennt in 20 Sekunden mindestens 7 der 12 Apostel Jesu!",
+                    sub: "Tippe die Gruppe an, in der ALLE 7 echte Apostel Jesu (Mk 3,16–19) sind!",
+                    options: [
+                        "Petrus, Jakobus, Johannes, Andreas, Philippus, Thomas, Matthäus",
+                        "Petrus, Paulus, Barnabas, Lukas, Timotheus, Titus, Silas",
+                        "Jakobus, Johannes, Stephanus, Philippus, Kornelius, Apollos, Markus",
+                        "Andreas, Thomas, Nikodemus, Lazarus, Zachäus, Simon, Judas"
+                    ],
+                    correctIdx: 0,
+                    solution: "Simon Petrus, Jakobus, Johannes, Andreas, Philippus, Bartholomäus, Matthäus, Thomas, Jakobus (Sohn des Alphäus), Thaddäus, Simon Kananäus, Judas Iskariot.",
+                    time: 20
+                },
+                {
+                    text: "Schätzfrage: Wie viele Psalmen stehen insgesamt im Buch der Psalmen im Alten Testament?",
+                    sub: "Altes Testament",
+                    options: ["120 Psalmen", "144 Psalmen", "150 Psalmen", "160 Psalmen"],
+                    correctIdx: 2,
+                    solution: "150 Psalmen.",
+                    time: 30
+                },
+                {
+                    text: "20-Sekunden-Blitzrunde: Nennt in 20 Sekunden mindestens 6 Tiere, die ausdrücklich in der Bibel vorkommen!",
+                    sub: "Tippe die Reihe an, in der ALLE 6 Tiere in der Bibel vorkommen!",
+                    options: [
+                        "Kamel, Esel, Löwe, Schaf, Taube, Rabe",
+                        "Kamel, Pinguin, Löwe, Känguru, Taube, Bär",
+                        "Esel, Elefant, Tiger, Schaf, Rabe, Panda",
+                        "Löwe, Giraffe, Zebra, Taube, Kamel, Koala"
+                    ],
+                    correctIdx: 0,
+                    solution: "Z. B. Kamel, Esel, Löwe, Schaf, Taube, Rabe, Heuschrecke, Fisch, Schlange, Hahn.",
+                    time: 20
+                },
+                {
+                    text: "Schätzfrage: Wie alt wurde Methusalem laut 1. Mose 5,27 als ältester Mensch der Bibel?",
+                    sub: "1. Mose 5,27",
+                    options: ["895 Jahre", "930 Jahre", "969 Jahre", "999 Jahre"],
+                    correctIdx: 2,
+                    solution: "969 Jahre.",
+                    time: 30
+                },
+                {
+                    text: "20-Sekunden-Blitzrunde: Nennt in 20 Sekunden mindestens 5 Wunder oder Heilungen Jesu aus Markus Kapitel 1 bis 4!",
+                    sub: "Tippe die Reihe an, die NUR aus Markus 1–4 stammt!",
+                    options: [
+                        "Schwiegermutter des Petrus, Aussätziger, Gelähmter, verdorrte Hand, Sturmstillung",
+                        "Hochzeit zu Kana, Lazarus, Blinder Bartimäus, 5.000 speisen, Sturmstillung",
+                        "Zehn Aussätzige, Jairus’ Tochter, Gelähmter, Wasserwandeln, Taubstummer",
+                        "Schwiegermutter des Petrus, Nain-Jüngling, Malchus’ Ohr, Gelähmter, Fischzug"
+                    ],
+                    correctIdx: 0,
+                    solution: "Unreiner Geist in Kapernaum, Schwiegermutter des Petrus, viele Kranke am Abend, Aussätziger, Gelähmter durchs Dach, verdorrte Hand am Sabbat, Sturmstillung.",
+                    time: 20
+                },
+                {
+                    text: "Schätzfrage: Wie viele Ellen lang war die Arche Noah laut 1. Mose 6,15?",
+                    sub: "1. Mose 6,15",
+                    options: ["150 Ellen", "200 Ellen", "300 Ellen", "450 Ellen"],
+                    correctIdx: 2,
+                    solution: "300 Ellen lang (50 Ellen breit, 30 Ellen hoch – ca. 135–150 Meter).",
+                    time: 30
+                },
+                {
+                    text: "20-Sekunden-Blitzrunde: Nennt in 20 Sekunden mindestens 6 biblische Städte oder Orte!",
+                    sub: "Tippe die Reihe an, in der ALLE 6 Orte biblisch sind!",
+                    options: [
+                        "Jerusalem, Bethlehem, Nazareth, Kapernaum, Jericho, Damaskus",
+                        "Jerusalem, Sparta, Nazareth, Alexandria, Karthago, Damaskus",
+                        "Bethlehem, Kapernaum, Babylon, Venedig, Jericho, Korinth",
+                        "Nazareth, Jerusalem, Ephesus, Rom, Byzanz, Olympia"
+                    ],
+                    correctIdx: 0,
+                    solution: "Jerusalem, Bethlehem, Nazareth, Kapernaum, Jericho, Betanien, Damaskus, Rom, Korinth, Ephesus.",
+                    time: 20
+                },
+                {
+                    text: "Schätzfrage: Wie viele Söhne hatte Jakob (Israel), aus denen die Stämme Israels hervorgingen?",
+                    sub: "Exakte Zahl gesucht!",
+                    options: ["10 Söhne", "12 Söhne", "14 Söhne", "16 Söhne"],
+                    correctIdx: 1,
+                    solution: "12 Söhne (Ruben, Simeon, Levi, Juda, Dan, Naftali, Gad, Asser, Issachar, Sebulon, Josef, Benjamin).",
+                    time: 25
+                },
+                {
+                    text: "20-Sekunden-Blitzrunde: Nennt in 20 Sekunden mindestens 5 Frauen aus der Bibel beim Namen!",
+                    sub: "Tippe die Reihe an, in der ALLE 6 Frauen aus der Bibel stammen!",
+                    options: [
+                        "Maria, Marta, Sara, Rebekka, Rut, Ester",
+                        "Maria, Helena, Sara, Kleopatra, Rut, Lydia",
+                        "Rebekka, Ester, Penelope, Debora, Rahel, Cornelia",
+                        "Marta, Lydia, Sabina, Elisabeth, Sara, Claudia"
+                    ],
+                    correctIdx: 0,
+                    solution: "Maria, Marta, Sara, Rebekka, Rahel, Rut, Ester, Debora, Elisabeth, Maria Magdalena.",
+                    time: 20
+                },
+                {
+                    text: "Schätzfrage: Wie viele Jahre zog das Volk Israel unter Mose durch die Wüste, bevor es das Gelobte Land betrat?",
+                    sub: "Exakte biblische Zahl!",
+                    options: ["20 Jahre", "30 Jahre", "40 Jahre", "70 Jahre"],
+                    correctIdx: 2,
+                    solution: "40 Jahre.",
+                    time: 25
+                },
+                {
+                    text: "20-Sekunden-Blitzrunde: Nennt in 20 Sekunden mindestens 5 Gleichnisse Jesu aus dem Neuen Testament!",
+                    sub: "Tippe die Reihe an, die NUR aus Gleichnissen Jesu besteht!",
+                    options: [
+                        "Sämann, Senfkorn, verlorenes Schaf, verlorener Sohn, barmherziger Samariter",
+                        "Sämann, Turmbau zu Babel, verlorener Sohn, brennender Dornbusch, Senfkorn",
+                        "Verlorenes Schaf, Jakobsleiter, selbstwachsende Saat, Jona, Schatz im Acker",
+                        "Barmherziger Samariter, Arche Noah, Senfkorn, vierfaches Ackerfeld, Sintflut"
+                    ],
+                    correctIdx: 0,
+                    solution: "Sämann, Senfkorn, selbstwachsende Saat, verlorenes Schaf, verlorener Sohn, barmherziger Samariter, vierfaches Ackerfeld, Schätze im Acker.",
+                    time: 20
+                },
+                {
+                    text: "Schätzfrage: Wie viele Silberstücke erhielt Judas Iskariot für den Verrat an Jesus (Matthäus 26,15)?",
+                    sub: "Matthäus 26,15",
+                    options: ["12 Silberstücke", "20 Silberstücke", "30 Silberstücke", "50 Silberstücke"],
+                    correctIdx: 2,
+                    solution: "30 Silberstücke.",
+                    time: 25
+                },
+                {
+                    text: "20-Sekunden-Blitzrunde: Nennt in 20 Sekunden mindestens 6 Bücher des Alten Testaments!",
+                    sub: "Tippe die Reihe an, in der ALLE 6 Bücher zum Alten Testament gehören!",
+                    options: [
+                        "1. Mose, Josua, Richter, Rut, Psalmen, Jesaja",
+                        "1. Mose, Apostelgeschichte, Richter, Rut, Römer, Jesaja",
+                        "Psalmen, Sprüche, Galater, Daniel, Jona, Hebräer",
+                        "Josua, Samuel, Philipper, Jesaja, Jeremia, Offenbarung"
+                    ],
+                    correctIdx: 0,
+                    solution: "1.–5. Mose, Josua, Richter, Rut, Samuel, Könige, Psalmen, Sprüche, Jesaja, Jeremia, Daniel, Jona...",
+                    time: 20
+                },
+                {
+                    text: "Schätzfrage: Wie viele Menschen wurden laut 1. Petrus 3,20 in der Arche Noah durch das Wasser hindurch gerettet?",
+                    sub: "Noah + Familie zählen!",
+                    options: ["4 Menschen", "6 Menschen", "8 Menschen", "12 Menschen"],
+                    correctIdx: 2,
+                    solution: "8 Menschen (Noah, seine Frau, seine drei Söhne Sem, Ham, Jafet und deren drei Frauen).",
+                    time: 30
+                },
+                {
+                    text: "20-Sekunden-Blitzrunde: Nennt in 20 Sekunden mindestens 5 Berufe, die in der Bibel vorkommen!",
+                    sub: "Tippe die Reihe an, in der ALLE 6 Berufe biblisch sind!",
+                    options: [
+                        "Fischer, Zöllner, Zimmermann, Hirte, Schriftgelehrter, Zeltmacher",
+                        "Fischer, Lokführer, Hirte, Zöllner, Priester, Buchdrucker",
+                        "Zimmermann, Zeltmacher, Pilot, Mundschenk, Arzt, Bäcker",
+                        "Hirte, Priester, Informatiker, Fischer, Zöllner, Bäcker"
+                    ],
+                    correctIdx: 0,
+                    solution: "Fischer, Zöllner, Zimmermann/Bauhandwerker, Hirte, Schriftgelehrter, Priester, Zeltmacher, Bäcker, Mundschenk, Arzt.",
+                    time: 20
+                },
+                {
+                    text: "Schätzfrage: Wie lang ist der See Genezareth ungefähr von Nord nach Süd in Kilometern?",
+                    sub: "See von Galiläa",
+                    options: ["Rund 11 Kilometer", "Rund 21 Kilometer", "Rund 35 Kilometer", "Rund 48 Kilometer"],
+                    correctIdx: 1,
+                    solution: "Rund 21 Kilometer lang (und bis zu 12–13 km breit).",
+                    time: 30
+                },
+                {
+                    text: "20-Sekunden-Blitzrunde: Nennt in 20 Sekunden mindestens 5 Dinge, die Gott laut 1. Mose 1 in den sechs Schöpfungstagen erschaffen hat!",
+                    sub: "Tippe die echte Schöpfungs-Reihe aus 1. Mose 1 an!",
+                    options: [
+                        "Licht, Firmament, Meer & Land, Pflanzen, Sonne & Mond, Tiere & Mensch",
+                        "Licht, Tempel, Pflanzen, Tiere, Städte, Sonne & Mond",
+                        "Firmament, Meer, Pyramiden, Fische & Vögel, Mensch, Sterne",
+                        "Sonne & Mond, Pflanzen, Schiffe, Landtiere, Licht, Mensch"
+                    ],
+                    correctIdx: 0,
+                    solution: "Licht, Himmel/Firmament, Meer & trockenes Land, Pflanzen/Bäume, Sonne/Mond/Sterne, Fische & Vögel, Landtiere & Mensch.",
+                    time: 20
+                },
+                {
+                    text: "Schätzfrage: Wie viele Tage war Lazarus schon im Grab, als Jesus in Betanien ankam (Johannes 11,17)?",
+                    sub: "Exakte Zahl!",
+                    options: ["2 Tage", "3 Tage", "4 Tage", "7 Tage"],
+                    correctIdx: 2,
+                    solution: "4 Tage.",
+                    time: 25
+                },
+                {
+                    text: "20-Sekunden-Blitzrunde: Nennt in 20 Sekunden mindestens 6 Sportarten, bei denen ein Ball verwendet wird!",
+                    sub: "Tippe die Reihe an, in der ALLE 6 echte Ballsportarten sind!",
+                    options: [
+                        "Fußball, Handball, Basketball, Volleyball, Tennis, Tischtennis",
+                        "Fußball, Schwimmen, Basketball, Tennis, Eishockey, Golf",
+                        "Handball, Volleyball, Speerwurf, Golf, Rugby, Baseball",
+                        "Tennis, Tischtennis, Fechten, Wasserball, Fußball, Hockey"
+                    ],
+                    correctIdx: 0,
+                    solution: "Fußball, Handball, Basketball, Volleyball, Tennis, Tischtennis, Golf, Wasserball, Baseball, Rugby, Hockey...",
+                    time: 20
+                }
+            ]
+        };
+
+        let questionsDB = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+
+        /* -------------------------------------------------------------------
+         * 4. SPIEL-ZUSTAND (HOST & SPIELER)
+         * ------------------------------------------------------------------- */
+        const POINTS_PER_CORRECT = 100; // Kein Zeitbonus! Jeder Treffer = exakt 100 Punkte.
+
+        const hostState = {
+            roomCode: '',
+            phase: 'lobby', // 'lobby' | 'category_select' | 'question' | 'reveal' | 'leaderboard' | 'victory'
+            questionCount: 0,
+            usedQuestionIds: {},
+            players: {}, // { [playerId]: { id, name, color, score, correctCount, isBot, connected } }
+            currentQuestion: null, // { catKey, text, sub, options, correctIdx, solution, time }
+            answers: {}, // { [playerId]: optionIndex }
+            timerRemaining: 40,
+            timerTotal: 40,
+            timerRunning: false
+        };
+
+        const clientState = {
+            isPlayerView: false,
+            playerId: '',
+            playerName: '',
+            playerColor: PLAYER_COLORS[0],
+            roomCode: '',
+            connected: false,
+            hostPhase: 'lobby',
+            score: 0,
+            rank: 1,
+            totalPlayers: 1,
+            currentQuestion: null,
+            selectedOption: null,
+            timerRemaining: 40,
+            timerTotal: 40,
+            lastOutcome: null // { isCorrect, pointsEarned, correctIdx, solution }
+        };
+
+        let peerInstance = null;
+        let hostConnections = {}; // { [playerId]: DataConnection }
+        let playerHostConn = null;
+        let questionTimerInterval = null;
+        let currentEditorCategory = 'markus';
+        let confettiAnimId = null;
+
+        /* -------------------------------------------------------------------
+         * 5. HELFER-FUNKTIONEN (STORAGE, QR-CODE, URL, ESCAPING)
+         * ------------------------------------------------------------------- */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatSeconds(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            const mins = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+        }
+
+        function getTotalQuestionsCount() {
+            return CATEGORY_KEYS.reduce((sum, k) => sum + (questionsDB[k] ? questionsDB[k].length : 0), 0);
+        }
+
+        function loadSavedQuestions() {
+            try {
+                const raw = localStorage.getItem('studiocoup_kahoot_questions_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        CATEGORY_KEYS.forEach(k => {
+                            if (Array.isArray(parsed[k]) && parsed[k].length > 0) {
+                                questionsDB[k] = parsed[k];
+                            }
+                        });
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function saveQuestions() {
+            try {
+                localStorage.setItem('studiocoup_kahoot_questions_v1', JSON.stringify(questionsDB));
+            } catch (e) {}
+        }
+
+        function getJoinUrl(roomCode) {
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('join', roomCode);
+                return url.toString();
+            } catch (e) {
+                return `?join=${roomCode}`;
+            }
+        }
+
+        function renderQrCodes(roomCode) {
+            const joinUrl = getJoinUrl(roomCode);
+            const urlInput = document.getElementById('lobby-join-url');
+            if (urlInput) urlInput.value = joinUrl;
+
+            const fileWarn = document.getElementById('file-protocol-warning');
+            if (fileWarn) {
+                if (window.location.protocol === 'file:') fileWarn.classList.remove('hidden');
+                else fileWarn.classList.add('hidden');
+            }
+
+            ['qrcode-box', 'modal-qrcode-box'].forEach((boxId, idx) => {
+                const el = document.getElementById(boxId);
+                if (!el) return;
+                el.innerHTML = '';
+                const size = idx === 0 ? 188 : 172;
+                if (typeof QRCode !== 'undefined') {
+                    try {
+                        new QRCode(el, {
+                            text: joinUrl,
+                            width: size,
+                            height: size,
+                            colorDark: '#181715',
+                            colorLight: '#FFFFFF',
+                            correctLevel: QRCode.CorrectLevel.M
+                        });
+                    } catch (e) {
+                        el.innerHTML = `<div class="font-mono-mech text-xs font-bold p-2">RAUM-CODE:<br><span class="text-2xl">${roomCode}</span></div>`;
+                    }
+                } else {
+                    el.innerHTML = `<div class="font-mono-mech text-xs font-bold p-2">RAUM-CODE:<br><span class="text-2xl">${roomCode}</span></div>`;
+                }
+            });
+        }
+
+        function copyJoinUrl() {
+            SFX.click();
+            const input = document.getElementById('lobby-join-url');
+            const btn = document.getElementById('btn-copy-url');
+            if (!input) return;
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try { document.execCommand('copy'); } catch (e) {}
+            if (btn) {
+                const orig = btn.textContent;
+                btn.textContent = 'Kopiert ✓';
+                setTimeout(() => { btn.textContent = orig; }, 1600);
+            }
+        }
+
+        function toggleFullscreen() {
+            SFX.click();
+            try {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            } catch (e) {}
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            const isFs = Boolean(document.fullscreenElement);
+            document.querySelectorAll('[data-fullscreen-btn]').forEach(btn => {
+                btn.innerHTML = isFs ? '✕ Vollbild aus' : '⛶ Vollbild';
+            });
+        });
+
+        function downloadStandaloneWebsite() {
+            SFX.click();
+            try {
+                const serializedQuestions = JSON.stringify(questionsDB, null, 4);
+                let htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                htmlContent = htmlContent.replace(
+                    /const DEFAULT_QUESTIONS = \{[\s\S]*?\n        \};/,
+                    `const DEFAULT_QUESTIONS = ${serializedQuestions};`
+                );
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'studio-coup-live-quiz.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (e) {}
+        }
+
+        /* -------------------------------------------------------------------
+         * 6. PEERJS NETZWERK-ENGINE (HOST <-> ALLE SMARTPHONES)
+         * ------------------------------------------------------------------- */
+        function generateRoomCode() {
+            return String(Math.floor(1000 + Math.random() * 9000));
+        }
+
+        function initHostPeer() {
+            hostState.roomCode = generateRoomCode();
+            updateRoomCodeLabels();
+            renderQrCodes(hostState.roomCode);
+
+            if (typeof Peer === 'undefined') return;
+            try {
+                if (peerInstance) peerInstance.destroy();
+                const peer = new Peer('studiocoup-quiz-' + hostState.roomCode, { debug: 0 });
+                peerInstance = peer;
+
+                peer.on('open', () => {
+                    const st = document.getElementById('host-peer-status');
+                    if (st) st.textContent = '● QR-SERVER LIVE';
+                });
+
+                peer.on('connection', (conn) => {
+                    conn.on('data', (msg) => {
+                        handleMessageFromPlayer(conn, msg);
+                    });
+                    conn.on('close', () => {
+                        Object.keys(hostConnections).forEach(pid => {
+                            if (hostConnections[pid] === conn) {
+                                delete hostConnections[pid];
+                                if (hostState.players[pid]) {
+                                    hostState.players[pid].connected = false;
+                                }
+                            }
+                        });
+                        renderHostUI();
+                    });
+                });
+            } catch (e) {}
+        }
+
+        function updateRoomCodeLabels() {
+            ['lobby-room-code', 'cat-hud-code', 'modal-qr-code-text'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = hostState.roomCode || '----';
+            });
+        }
+
+        function handleMessageFromPlayer(conn, msg) {
+            if (!msg || typeof msg !== 'object') return;
+
+            if (msg.type === 'PLAYER_JOIN') {
+                const pid = msg.playerId || ('p_' + Math.random().toString(36).slice(2, 9));
+                const name = (msg.name || 'Spieler').trim().slice(0, 18) || 'Spieler';
+                const color = msg.color || PLAYER_COLORS[Object.keys(hostState.players).length % PLAYER_COLORS.length];
+
+                hostConnections[pid] = conn;
+                if (hostState.players[pid]) {
+                    hostState.players[pid].name = name;
+                    hostState.players[pid].color = color;
+                    hostState.players[pid].connected = true;
+                } else {
+                    hostState.players[pid] = {
+                        id: pid,
+                        name,
+                        color,
+                        score: 0,
+                        correctCount: 0,
+                        isBot: false,
+                        connected: true
+                    };
+                }
+
+                SFX.join();
+                sendStateToSinglePlayer(pid);
+                renderHostUI();
+            }
+
+            if (msg.type === 'PLAYER_ANSWER') {
+                const pid = msg.playerId;
+                const optIdx = Number(msg.optionIdx);
+                if (hostState.phase !== 'question') return;
+                if (!hostState.players[pid]) return;
+                if (hostState.answers[pid] !== undefined) return; // Bereits eingeloggt
+
+                if (optIdx >= 0 && optIdx <= 3) {
+                    hostState.answers[pid] = optIdx;
+                    SFX.click();
+                    sendStateToSinglePlayer(pid);
+                    renderHostQuestionScreen();
+
+                    // Wenn ALLE aktiven Spieler geantwortet haben -> automatisch auflösen!
+                    const activePlayerIds = Object.keys(hostState.players);
+                    if (activePlayerIds.length > 0 && activePlayerIds.every(id => hostState.answers[id] !== undefined)) {
+                        setTimeout(() => {
+                            if (hostState.phase === 'question') {
+                                revealQuestionNow();
+                            }
+                        }, 450);
+                    }
+                }
+            }
+        }
+
+        function getRankedPlayers() {
+            const list = Object.values(hostState.players);
+            list.sort((a, b) => {
+                if (b.score !== a.score) return b.score - a.score;
+                return a.name.localeCompare(b.name);
+            });
+            // Gleichstand erhält denselben Rang!
+            let currentRank = 1;
+            list.forEach((p, idx) => {
+                if (idx > 0 && p.score < list[idx - 1].score) {
+                    currentRank = idx + 1;
+                }
+                p.rank = currentRank;
+            });
+            return list;
+        }
+
+        function buildPayloadForPlayer(pid) {
+            const ranked = getRankedPlayers();
+            const me = ranked.find(p => p.id === pid) || hostState.players[pid];
+            const myAnswer = hostState.answers[pid];
+            const q = hostState.currentQuestion;
+
+            let lastOutcome = null;
+            if (hostState.phase === 'reveal' && q) {
+                const isCorrect = (myAnswer !== undefined && myAnswer === q.correctIdx);
+                lastOutcome = {
+                    isCorrect,
+                    didAnswer: myAnswer !== undefined,
+                    pointsEarned: isCorrect ? POINTS_PER_CORRECT : 0,
+                    correctIdx: q.correctIdx,
+                    correctText: q.options[q.correctIdx],
+                    solution: q.solution
+                };
+            }
+
+            return {
+                type: 'HOST_SYNC',
+                phase: hostState.phase,
+                questionNumber: hostState.questionCount,
+                score: me ? me.score : 0,
+                rank: me ? me.rank : 1,
+                totalPlayers: ranked.length,
+                timerRemaining: hostState.timerRemaining,
+                timerTotal: hostState.timerTotal,
+                selectedOption: myAnswer !== undefined ? myAnswer : null,
+                question: q ? {
+                    catLabel: CATEGORIES[q.catKey]?.label || q.catKey,
+                    catBg: CATEGORIES[q.catKey]?.bg || '#181715',
+                    catText: CATEGORIES[q.catKey]?.text || '#FFFFFF',
+                    text: q.text,
+                    options: q.options
+                } : null,
+                lastOutcome
+            };
+        }
+
+        function sendStateToSinglePlayer(pid) {
+            const conn = hostConnections[pid];
+            if (conn && conn.open) {
+                try {
+                    conn.send(buildPayloadForPlayer(pid));
+                } catch (e) {}
+            }
+        }
+
+        function broadcastToAllPlayers() {
+            Object.keys(hostConnections).forEach(pid => {
+                sendStateToSinglePlayer(pid);
+            });
+        }
+
+        /* -------------------------------------------------------------------
+         * 7. HOST-SPIELLOGIK (LOBBY -> KATEGORIE WÄHLEN -> FRAGE -> AUFLÖSUNG)
+         * ------------------------------------------------------------------- */
+        function addSimulatedPlayers() {
+            SFX.join();
+            const botNames = ['Miriam', 'Lukas', 'Hannah', 'Noah', 'Sarah', 'Daniel'];
+            const existingCount = Object.keys(hostState.players).length;
+            for (let i = 0; i < 3; i++) {
+                const idx = existingCount + i;
+                const pid = 'bot_' + Date.now() + '_' + i;
+                const name = botNames[idx % botNames.length] + (idx >= botNames.length ? ` ${Math.floor(idx / botNames.length) + 1}` : '');
+                hostState.players[pid] = {
+                    id: pid,
+                    name,
+                    color: PLAYER_COLORS[idx % PLAYER_COLORS.length],
+                    score: 0,
+                    correctCount: 0,
+                    isBot: true,
+                    connected: true
+                };
+            }
+            renderHostLobby();
+        }
+
+        function removePlayer(pid) {
+            SFX.click();
+            delete hostState.players[pid];
+            delete hostState.answers[pid];
+            if (hostConnections[pid]) {
+                try { hostConnections[pid].close(); } catch (e) {}
+                delete hostConnections[pid];
+            }
+            renderHostLobby();
+        }
+
+        function startQuizRound() {
+            if (Object.keys(hostState.players).length === 0) {
+                addSimulatedPlayers();
+            }
+            SFX.fanfare();
+            hostState.questionCount = 0;
+            hostState.usedQuestionIds = {};
+            hostState.answers = {};
+            Object.values(hostState.players).forEach(p => {
+                p.score = 0;
+                p.correctCount = 0;
+            });
+            goToCategorySelection();
+        }
+
+        function goToCategorySelection() {
+            SFX.click();
+            stopQuestionTimer();
+            stopConfetti();
+            hostState.phase = 'category_select';
+            hostState.currentQuestion = null;
+            hostState.answers = {};
+            renderHostUI();
+            broadcastToAllPlayers();
+        }
+
+        function getRemainingQuestionsInCategory(catKey) {
+            const pool = questionsDB[catKey] || [];
+            let unused = 0;
+            for (let i = 0; i < pool.length; i++) {
+                if (!hostState.usedQuestionIds[`${catKey}_${i}`]) unused++;
+            }
+            return { unused, total: pool.length };
+        }
+
+        function hostSelectCategory(catKey) {
+            const pool = questionsDB[catKey] || [];
+            if (pool.length === 0) return;
+
+            SFX.click();
+            const unusedIndices = [];
+            for (let i = 0; i < pool.length; i++) {
+                if (!hostState.usedQuestionIds[`${catKey}_${i}`]) {
+                    unusedIndices.push(i);
+                }
+            }
+
+            let chosenIdx;
+            if (unusedIndices.length > 0) {
+                chosenIdx = unusedIndices[Math.floor(Math.random() * unusedIndices.length)];
+            } else {
+                // Falls alle einmal gespielt wurden, Kategorie zurücksetzen
+                for (let i = 0; i < pool.length; i++) {
+                    delete hostState.usedQuestionIds[`${catKey}_${i}`];
+                }
+                chosenIdx = Math.floor(Math.random() * pool.length);
+            }
+
+            hostState.usedQuestionIds[`${catKey}_${chosenIdx}`] = true;
+            const rawQ = pool[chosenIdx];
+
+            // Optionen mischen, damit die richtige Antwort nicht immer an derselben Position steht
+            const indexedOpts = (rawQ.options || [rawQ.solution, 'Option B', 'Option C', 'Option D']).map((text, idx) => ({
+                text,
+                isCorrect: idx === (rawQ.correctIdx ?? 0)
+            }));
+            for (let i = indexedOpts.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [indexedOpts[i], indexedOpts[j]] = [indexedOpts[j], indexedOpts[i]];
+            }
+            const shuffledOptions = indexedOpts.map(o => o.text);
+            const shuffledCorrectIdx = Math.max(0, indexedOpts.findIndex(o => o.isCorrect));
+
+            const qTime = Math.max(10, Number(rawQ.time) || 40);
+            hostState.questionCount += 1;
+            hostState.phase = 'question';
+            hostState.answers = {};
+            hostState.timerRemaining = qTime;
+            hostState.timerTotal = qTime;
+            hostState.timerRunning = true;
+            hostState.currentQuestion = {
+                catKey,
+                text: rawQ.text,
+                sub: rawQ.sub || '',
+                options: shuffledOptions,
+                correctIdx: shuffledCorrectIdx,
+                solution: rawQ.solution || shuffledOptions[shuffledCorrectIdx],
+                time: qTime
+            };
+
+            startQuestionTimer();
+            scheduleBotAnswers();
+            renderHostUI();
+            broadcastToAllPlayers();
+        }
+
+        function scheduleBotAnswers() {
+            const bots = Object.values(hostState.players).filter(p => p.isBot);
+            bots.forEach(bot => {
+                const delayMs = 1500 + Math.random() * Math.min(8000, (hostState.timerTotal - 3) * 1000);
+                setTimeout(() => {
+                    if (hostState.phase !== 'question' || !hostState.currentQuestion) return;
+                    if (hostState.answers[bot.id] !== undefined) return;
+                    // ~65% Trefferquote für Test-Spieler
+                    const isRight = Math.random() < 0.65;
+                    let pick = hostState.currentQuestion.correctIdx;
+                    if (!isRight) {
+                        const wrongChoices = [0, 1, 2, 3].filter(i => i !== pick);
+                        pick = wrongChoices[Math.floor(Math.random() * wrongChoices.length)];
+                    }
+                    hostState.answers[bot.id] = pick;
+                    renderHostQuestionScreen();
+
+                    const activePlayerIds = Object.keys(hostState.players);
+                    if (activePlayerIds.length > 0 && activePlayerIds.every(id => hostState.answers[id] !== undefined)) {
+                        setTimeout(() => {
+                            if (hostState.phase === 'question') revealQuestionNow();
+                        }, 450);
+                    }
+                }, delayMs);
+            });
+        }
+
+        function startQuestionTimer() {
+            stopQuestionTimer();
+            questionTimerInterval = setInterval(() => {
+                if (!hostState.timerRunning || hostState.phase !== 'question') return;
+                if (hostState.timerRemaining > 0) {
+                    hostState.timerRemaining -= 1;
+                    if (hostState.timerRemaining <= 5 && hostState.timerRemaining > 0) {
+                        SFX.tick();
+                    }
+                    updateQuestionTimerDisplay();
+                    broadcastTimerTick();
+                }
+                if (hostState.timerRemaining <= 0) {
+                    SFX.buzzer();
+                    revealQuestionNow();
+                }
+            }, 1000);
+        }
+
+        function stopQuestionTimer() {
+            if (questionTimerInterval) {
+                clearInterval(questionTimerInterval);
+                questionTimerInterval = null;
+            }
+            hostState.timerRunning = false;
+        }
+
+        function broadcastTimerTick() {
+            const msg = {
+                type: 'TIMER_TICK',
+                timerRemaining: hostState.timerRemaining,
+                timerTotal: hostState.timerTotal
+            };
+            Object.values(hostConnections).forEach(conn => {
+                if (conn && conn.open) {
+                    try { conn.send(msg); } catch (e) {}
+                }
+            });
+        }
+
+        function toggleHostQuestionTimer() {
+            if (hostState.phase !== 'question') return;
+            SFX.click();
+            hostState.timerRunning = !hostState.timerRunning;
+            const btn = document.getElementById('btn-hq-pause');
+            if (btn) {
+                btn.textContent = hostState.timerRunning ? '⏸ Timer pausieren' : '▶ Timer fortsetzen';
+            }
+        }
+
+        function skipCurrentQuestion() {
+            SFX.click();
+            stopQuestionTimer();
+            goToCategorySelection();
+        }
+
+        function revealQuestionNow() {
+            if (hostState.phase !== 'question' || !hostState.currentQuestion) return;
+            stopQuestionTimer();
+            hostState.phase = 'reveal';
+
+            const correctIdx = hostState.currentQuestion.correctIdx;
+            Object.keys(hostState.players).forEach(pid => {
+                const ans = hostState.answers[pid];
+                if (ans !== undefined && ans === correctIdx) {
+                    hostState.players[pid].score += POINTS_PER_CORRECT;
+                    hostState.players[pid].correctCount += 1;
+                }
+            });
+
+            SFX.success();
+            renderHostUI();
+            broadcastToAllPlayers();
+        }
+
+        function showLeaderboardScreen(isFinale = false) {
+            SFX.click();
+            stopQuestionTimer();
+            hostState.phase = isFinale ? 'victory' : 'leaderboard';
+            if (isFinale) SFX.fanfare();
+            renderHostUI();
+            broadcastToAllPlayers();
+        }
+
+        function returnHostToLobby() {
+            SFX.click();
+            stopQuestionTimer();
+            stopConfetti();
+            hostState.phase = 'lobby';
+            hostState.currentQuestion = null;
+            hostState.answers = {};
+            renderHostUI();
+            broadcastToAllPlayers();
+        }
+
+        function openQrModal() {
+            SFX.click();
+            renderQrCodes(hostState.roomCode);
+            document.getElementById('qr-modal')?.classList.remove('hidden');
+        }
+
+        function closeQrModal() {
+            SFX.click();
+            document.getElementById('qr-modal')?.classList.add('hidden');
+        }
+
+        /* -------------------------------------------------------------------
+         * 8. HOST UI RENDERING
+         * ------------------------------------------------------------------- */
+        function renderHostUI() {
+            if (clientState.isPlayerView) return;
+
+            const lobbyEl = document.getElementById('host-lobby-screen');
+            const catEl = document.getElementById('host-category-screen');
+            const qEl = document.getElementById('host-question-screen');
+            const lbEl = document.getElementById('host-leaderboard-screen');
+            const plEl = document.getElementById('player-screen');
+
+            lobbyEl?.classList.add('hidden');
+            catEl?.classList.add('hidden');
+            qEl?.classList.add('hidden');
+            lbEl?.classList.add('hidden');
+            plEl?.classList.add('hidden');
+
+            if (hostState.phase === 'lobby') {
+                lobbyEl?.classList.remove('hidden');
+                renderHostLobby();
+            } else if (hostState.phase === 'category_select') {
+                catEl?.classList.remove('hidden');
+                renderHostCategoryScreen();
+            } else if (hostState.phase === 'question' || hostState.phase === 'reveal') {
+                qEl?.classList.remove('hidden');
+                renderHostQuestionScreen();
+            } else if (hostState.phase === 'leaderboard' || hostState.phase === 'victory') {
+                lbEl?.classList.remove('hidden');
+                renderHostLeaderboardScreen(hostState.phase === 'victory');
+            }
+        }
+
+        function renderHostLobby() {
+            const countBadge = document.getElementById('lobby-question-count');
+            if (countBadge) countBadge.textContent = String(getTotalQuestionsCount());
+
+            const players = Object.values(hostState.players);
+            const counterEl = document.getElementById('lobby-player-counter');
+            if (counterEl) {
+                counterEl.textContent = `${players.length} ${players.length === 1 ? 'SPIELER' : 'SPIELER'} BEREIT`;
+            }
+
+            const grid = document.getElementById('lobby-players-grid');
+            if (grid) {
+                if (players.length === 0) {
+                    grid.innerHTML = `
+                        <div class="col-span-full py-12 text-center text-sm text-[#4A463F]">
+                            Noch keine Spieler eingeloggt. Scanne den <strong>QR-Code</strong> mit dem Handy oder klicke oben auf <strong>„+3 Test-Spieler simulieren“</strong>!
+                        </div>
+                    `;
+                } else {
+                    grid.innerHTML = players.map(p => `
+                        <div class="p-2.5 rounded border-2 border-[#181715] flex items-center justify-between gap-2 shadow-[2px_2px_0px_#181715]"
+                             style="background:${p.color}; color:#FFFFFF;">
+                            <div class="min-w-0">
+                                <div class="font-headline text-base font-bold uppercase truncate">${escapeHtml(p.name)}</div>
+                                <div class="font-mono-mech text-[10px] opacity-85">${p.isBot ? 'TEST-SPIELER' : 'LIVE-HANDY'}</div>
+                            </div>
+                            <button type="button" onclick="removePlayer('${p.id}')" class="w-6 h-6 rounded bg-black/25 hover:bg-black/45 text-white font-mono-mech text-xs font-bold shrink-0" title="Entfernen">
+                                ✕
+                            </button>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            // 5 Kategorien Vorschau
+            const previewEl = document.getElementById('lobby-categories-preview');
+            if (previewEl) {
+                previewEl.innerHTML = CATEGORY_KEYS.map(catKey => {
+                    const cat = CATEGORIES[catKey];
+                    const pool = questionsDB[catKey] || [];
+                    const times = pool.map(q => q.time || 40);
+                    const minT = times.length ? Math.min(...times) : 30;
+                    const maxT = times.length ? Math.max(...times) : 45;
+                    return `
+                        <div class="p-3 bg-white border-2 border-[#181715] rounded flex flex-col justify-between gap-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="w-8 h-8 rounded border border-[#181715] flex items-center justify-center shrink-0"
+                                      style="background:${cat.bg}; color:${cat.text};">
+                                    ${CATEGORY_SVGS[catKey]}
+                                </span>
+                                <span class="font-mono-mech text-[10px] font-bold bg-[#E9E2D2] px-2 py-0.5 border border-[#181715]">
+                                    ${pool.length} FRAGEN • ${minT === maxT ? minT + 's' : minT + '–' + maxT + 's'}
+                                </span>
+                            </div>
+                            <div class="font-headline text-base font-bold uppercase mt-1">${cat.label}</div>
+                            <div class="text-[11px] text-[#4A463F]">${cat.desc}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderHostCategoryScreen() {
+            const qBadge = document.getElementById('cat-screen-q-badge');
+            const pBadge = document.getElementById('cat-screen-players-badge');
+            const totalPlayers = Object.keys(hostState.players).length;
+            if (qBadge) qBadge.textContent = `FRAGE ${hostState.questionCount + 1}`;
+            if (pBadge) pBadge.textContent = `${totalPlayers} SPIELER LIVE`;
+
+            const cardsEl = document.getElementById('host-category-cards');
+            if (cardsEl) {
+                cardsEl.innerHTML = CATEGORY_KEYS.map(catKey => {
+                    const cat = CATEGORIES[catKey];
+                    const { unused, total } = getRemainingQuestionsInCategory(catKey);
+                    const pool = questionsDB[catKey] || [];
+                    const times = pool.map(q => q.time || 40);
+                    const minT = times.length ? Math.min(...times) : 30;
+                    const maxT = times.length ? Math.max(...times) : 45;
+
+                    return `
+                        <button type="button" onclick="hostSelectCategory('${catKey}')"
+                            class="tactile-btn p-5 text-left flex flex-col justify-between min-h-[210px]"
+                            style="background:${cat.bg}; color:${cat.text};">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="w-11 h-11 bg-white text-[#181715] border-2 border-[#181715] rounded flex items-center justify-center">
+                                    ${CATEGORY_SVGS[catKey]}
+                                </div>
+                                <span class="font-mono-mech text-xs font-bold bg-white/95 text-[#181715] border border-[#181715] px-2.5 py-0.5 rounded">
+                                    ${minT === maxT ? minT + ' SEK.' : minT + '–' + maxT + ' SEK.'}
+                                </span>
+                            </div>
+
+                            <div class="my-3">
+                                <h3 class="font-headline text-2xl md:text-3xl font-bold uppercase leading-tight">
+                                    ${cat.label}
+                                </h3>
+                                <p class="text-xs opacity-90 mt-1">${cat.desc}</p>
+                            </div>
+
+                            <div class="pt-2 border-t border-current/25 flex items-center justify-between font-mono-mech text-xs font-bold">
+                                <span>${unused} / ${total} NEU</span>
+                                <span>STARTEN →</span>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            // Mini-Führung unten
+            const leadersEl = document.getElementById('cat-mini-leaders');
+            if (leadersEl) {
+                const ranked = getRankedPlayers().slice(0, 5);
+                if (ranked.length === 0) {
+                    leadersEl.innerHTML = `<span class="text-[#4A463F]">Noch keine Punkte vergeben</span>`;
+                } else {
+                    leadersEl.innerHTML = ranked.map(p => `
+                        <span class="px-2.5 py-0.5 rounded border border-[#181715] bg-white font-mono-mech text-[11px]">
+                            #${p.rank} ${escapeHtml(p.name)} (${p.score})
+                        </span>
+                    `).join('');
+                }
+            }
+        }
+
+        function updateQuestionTimerDisplay() {
+            const txt = document.getElementById('hq-timer-text');
+            const bar = document.getElementById('hq-timer-bar');
+            const pct = hostState.timerTotal > 0 ? Math.max(0, Math.min(100, (hostState.timerRemaining / hostState.timerTotal) * 100)) : 0;
+
+            if (txt) {
+                txt.textContent = formatSeconds(hostState.timerRemaining);
+                txt.style.color = hostState.timerRemaining <= 5 ? '#C63D2F' : '#181715';
+            }
+            if (bar) {
+                bar.style.width = `${pct}%`;
+                bar.style.backgroundColor = hostState.timerRemaining <= 5 ? '#C63D2F' : '#246A48';
+            }
+        }
+
+        function renderHostQuestionScreen() {
+            const q = hostState.currentQuestion;
+            if (!q) return;
+
+            const cat = CATEGORIES[q.catKey] || CATEGORIES.markus;
+            const isRevealed = (hostState.phase === 'reveal');
+
+            const banner = document.getElementById('hq-banner');
+            const icon = document.getElementById('hq-cat-icon');
+            const label = document.getElementById('hq-cat-label');
+            const qNum = document.getElementById('hq-q-number');
+            if (banner) {
+                banner.style.backgroundColor = cat.bg;
+                banner.style.color = cat.text;
+            }
+            if (icon) icon.innerHTML = CATEGORY_SVGS[q.catKey] || '';
+            if (label) label.textContent = cat.label;
+            if (qNum) qNum.textContent = `FRAGE ${hostState.questionCount} • ${q.time} SEK.`;
+
+            const totalPlayers = Object.keys(hostState.players).length;
+            const answeredCount = Object.keys(hostState.answers).length;
+            const ansEl = document.getElementById('hq-answers-count');
+            if (ansEl) ansEl.textContent = `${answeredCount} / ${totalPlayers}`;
+
+            updateQuestionTimerDisplay();
+
+            const qText = document.getElementById('hq-question-text');
+            const qSub = document.getElementById('hq-question-sub');
+            if (qText) qText.textContent = q.text;
+            if (qSub) qSub.textContent = q.sub || '';
+
+            const solBox = document.getElementById('hq-solution-box');
+            const solText = document.getElementById('hq-solution-text');
+            if (solText) solText.textContent = q.solution;
+            if (solBox) {
+                if (isRevealed) solBox.classList.remove('hidden');
+                else solBox.classList.add('hidden');
+            }
+
+            // Stimmen pro Option zählen
+            const counts = [0, 0, 0, 0];
+            Object.values(hostState.answers).forEach(idx => {
+                if (idx >= 0 && idx <= 3) counts[idx] += 1;
+            });
+
+            const optsGrid = document.getElementById('hq-options-grid');
+            if (optsGrid) {
+                optsGrid.innerHTML = q.options.map((optText, idx) => {
+                    const st = OPTION_STYLES[idx];
+                    const isCorrect = (idx === q.correctIdx);
+                    const dimmed = isRevealed && !isCorrect;
+                    const voteCount = counts[idx];
+                    const votePct = answeredCount > 0 ? Math.round((voteCount / answeredCount) * 100) : 0;
+
+                    return `
+                        <div class="p-4 rounded-lg border-[3px] border-[#181715] shadow-[4px_4px_0px_#181715] flex flex-col justify-between gap-2 transition-opacity ${dimmed ? 'opacity-40' : 'opacity-100'} ${isRevealed && isCorrect ? 'ring-4 ring-[#246A48] ring-offset-2' : ''}"
+                             style="background:${st.bg}; color:${st.text};">
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="w-10 h-10 bg-white text-[#181715] border-2 border-[#181715] rounded flex items-center justify-center font-headline text-xl font-bold shrink-0">
+                                        ${st.shape}
+                                    </span>
+                                    <span class="font-headline text-xl md:text-2xl font-bold leading-snug">
+                                        ${escapeHtml(optText)}
+                                    </span>
+                                </div>
+                                ${isRevealed && isCorrect ? '<span class="bg-white text-[#246A48] border-2 border-[#181715] px-2.5 py-1 rounded font-headline text-sm font-bold shrink-0">✓ RICHTIG</span>' : ''}
+                            </div>
+
+                            ${isRevealed ? `
+                                <div class="pt-1.5">
+                                    <div class="flex items-center justify-between font-mono-mech text-xs font-bold mb-1">
+                                        <span>${voteCount} ${voteCount === 1 ? 'STIMME' : 'STIMMEN'}</span>
+                                        <span>${votePct} %</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-black/25 rounded-full overflow-hidden">
+                                        <div class="h-full bg-white" style="width:${votePct}%;"></div>
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const ctrlActive = document.getElementById('hq-controls-active');
+            const ctrlRev = document.getElementById('hq-controls-revealed');
+            const pauseBtn = document.getElementById('btn-hq-pause');
+            if (pauseBtn) {
+                pauseBtn.textContent = hostState.timerRunning ? '⏸ Timer pausieren' : '▶ Timer fortsetzen';
+            }
+            if (isRevealed) {
+                ctrlActive?.classList.add('hidden');
+                ctrlRev?.classList.remove('hidden');
+            } else {
+                ctrlActive?.classList.remove('hidden');
+                ctrlRev?.classList.add('hidden');
+            }
+        }
+
+        function renderHostLeaderboardScreen(isFinale) {
+            const ranked = getRankedPlayers();
+
+            const badge = document.getElementById('lb-badge');
+            const title = document.getElementById('lb-title');
+            const podiumContainer = document.getElementById('lb-podium-container');
+            const podiumGrid = document.getElementById('lb-podium-grid');
+            const nextCatBtn = document.getElementById('btn-lb-next-cat');
+            const finaleBtn = document.getElementById('btn-lb-finale');
+
+            if (badge) badge.textContent = isFinale ? 'OFFIZIELLE SIEGEREHRUNG' : `ZWISCHENSTAND NACH FRAGE ${hostState.questionCount}`;
+            if (title) title.textContent = isFinale ? '🏆 SIEGERTREPPCHEN & ENDERGEBNIS' : '📊 AKTUELLE RANGLISTE';
+
+            if (isFinale) {
+                nextCatBtn?.classList.add('hidden');
+                finaleBtn?.classList.add('hidden');
+                podiumContainer?.classList.remove('hidden');
+                startConfetti();
+
+                if (podiumGrid) {
+                    podiumGrid.innerHTML = '';
+                    const order = [1, 0, 2]; // Silber links, Gold Mitte, Bronze rechts
+                    const heights = ['h-44', 'h-32', 'h-24'];
+                    const bgs = [
+                        'linear-gradient(180deg, #F5DC93 0%, #D4A642 100%)',
+                        'linear-gradient(180deg, #F2F1EC 0%, #C8C4B8 100%)',
+                        'linear-gradient(180deg, #E8B996 0%, #C28255 100%)'
+                    ];
+                    order.forEach(idx => {
+                        const p = ranked[idx];
+                        if (!p) return;
+                        const col = document.createElement('div');
+                        col.className = `flex flex-col items-center justify-end ${idx === 0 ? 'order-1 md:order-2' : (idx === 1 ? 'order-2 md:order-1' : 'order-3')}`;
+                        col.innerHTML = `
+                            <div class="text-center mb-2">
+                                <div class="w-12 h-12 mx-auto rounded-lg border-2 border-[#181715] flex items-center justify-center text-white font-headline text-2xl font-bold shadow-[3px_3px_0px_#181715]"
+                                     style="background:${p.color};">
+                                    #${p.rank}
+                                </div>
+                                <div class="font-headline text-2xl font-bold uppercase mt-1.5">${escapeHtml(p.name)}</div>
+                                <div class="font-mono-mech text-xs font-bold bg-[#181715] text-[#F3EFE4] px-2 py-0.5 inline-block mt-0.5">
+                                    ${p.score} PKT (${p.correctCount} RICHTIG)
+                                </div>
+                            </div>
+                            <div class="w-full ${heights[idx]} border-2 border-[#181715] rounded-t-md shadow-[4px_4px_0px_#181715] flex items-center justify-center font-headline text-5xl font-bold"
+                                 style="background:${bgs[idx]};">
+                                ${p.rank}
+                            </div>
+                        `;
+                        podiumGrid.appendChild(col);
+                    });
+                }
+            } else {
+                nextCatBtn?.classList.remove('hidden');
+                finaleBtn?.classList.remove('hidden');
+                podiumContainer?.classList.add('hidden');
+                stopConfetti();
+            }
+
+            const listEl = document.getElementById('lb-list');
+            if (listEl) {
+                if (ranked.length === 0) {
+                    listEl.innerHTML = `<div class="p-4 text-center text-sm text-[#4A463F]">Keine Spieler vorhanden.</div>`;
+                } else {
+                    listEl.innerHTML = ranked.map(p => `
+                        <div class="p-3 bg-white border-2 border-[#181715] rounded flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-9 h-9 rounded border-2 border-[#181715] flex items-center justify-center font-headline text-lg font-bold shrink-0"
+                                      style="background:${p.rank === 1 ? '#DFBE6F' : '#FAF7F0'};">
+                                    #${p.rank}
+                                </span>
+                                <span class="w-4 h-4 rounded-full border border-[#181715] shrink-0" style="background:${p.color};"></span>
+                                <span class="font-headline text-xl font-bold uppercase truncate">${escapeHtml(p.name)}</span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="font-mono-mech text-xs text-[#4A463F]">${p.correctCount} / ${hostState.questionCount} richtig</span>
+                                <span class="font-mono-mech text-sm font-bold bg-[#181715] text-[#F3EFE4] px-3 py-1 rounded">
+                                    ${p.score} PKT
+                                </span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+        }
+
+        /* -------------------------------------------------------------------
+         * 9. SPIELER-MODUS (SMARTPHONE VIEW NACH QR-SCAN)
+         * ------------------------------------------------------------------- */
+        function switchToPlayerJoinMode(prefillRoom = '') {
+            clientState.isPlayerView = true;
+            if (prefillRoom) clientState.roomCode = prefillRoom;
+
+            document.getElementById('host-lobby-screen')?.classList.add('hidden');
+            document.getElementById('host-category-screen')?.classList.add('hidden');
+            document.getElementById('host-question-screen')?.classList.add('hidden');
+            document.getElementById('host-leaderboard-screen')?.classList.add('hidden');
+            document.getElementById('player-screen')?.classList.remove('hidden');
+
+            const roomInput = document.getElementById('pl-input-room');
+            if (roomInput && clientState.roomCode) {
+                roomInput.value = clientState.roomCode;
+            }
+            const nameInput = document.getElementById('pl-input-name');
+            if (nameInput && clientState.playerName) {
+                nameInput.value = clientState.playerName;
+            }
+
+            renderPlayerColorPicker();
+            renderPlayerScreen();
+        }
+
+        function switchToHostLobby() {
+            clientState.isPlayerView = false;
+            renderHostUI();
+        }
+
+        function renderPlayerColorPicker() {
+            const box = document.getElementById('pl-color-picker');
+            if (!box) return;
+            box.innerHTML = PLAYER_COLORS.map(hex => {
+                const active = (hex === clientState.playerColor);
+                return `<button type="button" onclick="selectPlayerColor('${hex}')"
+                    class="w-9 h-9 rounded-full border-2 border-[#181715] ${active ? 'scale-110 ring-2 ring-[#181715] ring-offset-2' : 'opacity-80'}"
+                    style="background:${hex};"></button>`;
+            }).join('');
+        }
+
+        function selectPlayerColor(hex) {
+            SFX.click();
+            clientState.playerColor = hex;
+            renderPlayerColorPicker();
+        }
+
+        function connectPlayerToHost() {
+            const roomInput = document.getElementById('pl-input-room');
+            const nameInput = document.getElementById('pl-input-name');
+            const errEl = document.getElementById('pl-join-error');
+            const btn = document.getElementById('btn-pl-join');
+
+            const code = roomInput ? roomInput.value.trim().replace(/\D/g, '') : '';
+            const name = nameInput ? nameInput.value.trim() : '';
+
+            if (code.length !== 4) {
+                if (errEl) {
+                    errEl.textContent = 'Bitte den 4-stelligen Raum-Code eingeben.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+            if (!name) {
+                if (errEl) {
+                    errEl.textContent = 'Bitte gib deinen Namen ein.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (errEl) errEl.classList.add('hidden');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Verbinde mit Raum ' + code + '...';
+            }
+
+            clientState.roomCode = code;
+            clientState.playerName = name;
+            if (!clientState.playerId) {
+                clientState.playerId = sessionStorage.getItem('sc_player_id') || ('pl_' + Math.random().toString(36).slice(2, 10));
+                sessionStorage.setItem('sc_player_id', clientState.playerId);
+            }
+            sessionStorage.setItem('sc_player_name', name);
+
+            if (typeof Peer === 'undefined') {
+                if (errEl) {
+                    errEl.textContent = 'PeerJS konnte nicht geladen werden. Bitte Internetverbindung prüfen.';
+                    errEl.classList.remove('hidden');
+                }
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '✓ Jetzt mitspielen';
+                }
+                return;
+            }
+
+            try {
+                if (peerInstance) peerInstance.destroy();
+                const peer = new Peer({ debug: 0 });
+                peerInstance = peer;
+
+                peer.on('open', () => {
+                    const conn = peer.connect('studiocoup-quiz-' + code, { reliable: true });
+                    playerHostConn = conn;
+
+                    conn.on('open', () => {
+                        clientState.connected = true;
+                        SFX.join();
+                        conn.send({
+                            type: 'PLAYER_JOIN',
+                            playerId: clientState.playerId,
+                            name: clientState.playerName,
+                            color: clientState.playerColor
+                        });
+                        renderPlayerScreen();
+                    });
+
+                    conn.on('data', (msg) => {
+                        handleMessageFromHost(msg);
+                    });
+
+                    conn.on('close', () => {
+                        clientState.connected = false;
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.textContent = '✓ Erneut verbinden';
+                        }
+                        renderPlayerScreen();
+                    });
+
+                    conn.on('error', () => {
+                        if (errEl) {
+                            errEl.textContent = 'Raum ' + code + ' nicht gefunden. Prüfe den Code auf dem Beamer!';
+                            errEl.classList.remove('hidden');
+                        }
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.textContent = '✓ Jetzt mitspielen';
+                        }
+                    });
+                });
+            } catch (e) {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '✓ Jetzt mitspielen';
+                }
+            }
+        }
+
+        function handleMessageFromHost(msg) {
+            if (!msg || typeof msg !== 'object') return;
+
+            if (msg.type === 'TIMER_TICK') {
+                clientState.timerRemaining = msg.timerRemaining;
+                clientState.timerTotal = msg.timerTotal;
+                updatePlayerTimerDOM();
+                return;
+            }
+
+            if (msg.type === 'HOST_SYNC') {
+                clientState.hostPhase = msg.phase;
+                clientState.score = msg.score ?? clientState.score;
+                clientState.rank = msg.rank ?? clientState.rank;
+                clientState.totalPlayers = msg.totalPlayers ?? clientState.totalPlayers;
+                clientState.timerRemaining = msg.timerRemaining ?? 40;
+                clientState.timerTotal = msg.timerTotal ?? 40;
+                clientState.selectedOption = msg.selectedOption;
+                clientState.currentQuestion = msg.question;
+                clientState.lastOutcome = msg.lastOutcome;
+
+                if (msg.phase === 'reveal' && msg.lastOutcome) {
+                    if (msg.lastOutcome.isCorrect) SFX.success();
+                    else SFX.fail();
+                }
+
+                renderPlayerScreen();
+            }
+        }
+
+        function playerTapOption(optIdx) {
+            if (!clientState.connected || clientState.hostPhase !== 'question') return;
+            if (clientState.selectedOption !== null) return;
+
+            SFX.click();
+            clientState.selectedOption = optIdx;
+            if (playerHostConn && playerHostConn.open) {
+                try {
+                    playerHostConn.send({
+                        type: 'PLAYER_ANSWER',
+                        playerId: clientState.playerId,
+                        optionIdx: optIdx
+                    });
+                } catch (e) {}
+            }
+            renderPlayerScreen();
+        }
+
+        function updatePlayerTimerDOM() {
+            const txt = document.getElementById('pl-q-timer');
+            const bar = document.getElementById('pl-q-timer-bar');
+            const pct = clientState.timerTotal > 0 ? Math.max(0, Math.min(100, (clientState.timerRemaining / clientState.timerTotal) * 100)) : 0;
+            if (txt) txt.textContent = formatSeconds(clientState.timerRemaining);
+            if (bar) {
+                bar.style.width = `${pct}%`;
+                bar.style.backgroundColor = clientState.timerRemaining <= 5 ? '#C63D2F' : '#246A48';
+            }
+        }
+
+        function renderPlayerScreen() {
+            const headerName = document.getElementById('pl-header-name');
+            const headerScore = document.getElementById('pl-header-score');
+            if (headerName) headerName.textContent = clientState.playerName || 'MITSPIELER';
+            if (headerScore) headerScore.textContent = `${clientState.score} PKT • #${clientState.rank}`;
+
+            const vJoin = document.getElementById('pl-view-join');
+            const vWait = document.getElementById('pl-view-wait');
+            const vQ = document.getElementById('pl-view-question');
+            const vRes = document.getElementById('pl-view-result');
+
+            vJoin?.classList.add('hidden');
+            vWait?.classList.add('hidden');
+            vQ?.classList.add('hidden');
+            vRes?.classList.add('hidden');
+
+            if (!clientState.connected) {
+                vJoin?.classList.remove('hidden');
+                return;
+            }
+
+            if (clientState.hostPhase === 'question' && clientState.currentQuestion) {
+                vQ?.classList.remove('hidden');
+                const catEl = document.getElementById('pl-q-cat');
+                const qText = document.getElementById('pl-q-text');
+                const optsBox = document.getElementById('pl-options-container');
+                const lockedBanner = document.getElementById('pl-locked-banner');
+
+                if (catEl) {
+                    catEl.textContent = clientState.currentQuestion.catLabel;
+                    catEl.style.backgroundColor = clientState.currentQuestion.catBg;
+                    catEl.style.color = clientState.currentQuestion.catText;
+                }
+                if (qText) qText.textContent = clientState.currentQuestion.text;
+                updatePlayerTimerDOM();
+
+                const hasAnswered = (clientState.selectedOption !== null);
+                if (optsBox) {
+                    optsBox.innerHTML = clientState.currentQuestion.options.map((optText, idx) => {
+                        const st = OPTION_STYLES[idx];
+                        const isPicked = (clientState.selectedOption === idx);
+                        const faded = hasAnswered && !isPicked;
+
+                        return `
+                            <button type="button" onclick="playerTapOption(${idx})" ${hasAnswered ? 'disabled' : ''}
+                                class="tactile-btn p-4 text-left flex items-center gap-3 ${faded ? 'opacity-35' : 'opacity-100'} ${isPicked ? 'ring-4 ring-[#181715] ring-offset-2' : ''}"
+                                style="background:${st.bg}; color:${st.text};">
+                                <span class="w-10 h-10 bg-white text-[#181715] border-2 border-[#181715] rounded flex items-center justify-center font-headline text-xl font-bold shrink-0">
+                                    ${st.shape}
+                                </span>
+                                <span class="font-headline text-lg font-bold leading-snug">
+                                    ${escapeHtml(optText)}
+                                </span>
+                            </button>
+                        `;
+                    }).join('');
+                }
+
+                if (lockedBanner) {
+                    if (hasAnswered) lockedBanner.classList.remove('hidden');
+                    else lockedBanner.classList.add('hidden');
+                }
+                return;
+            }
+
+            if (clientState.hostPhase === 'reveal' && clientState.lastOutcome) {
+                vRes?.classList.remove('hidden');
+                const out = clientState.lastOutcome;
+                const iconEl = document.getElementById('pl-res-icon');
+                const titleEl = document.getElementById('pl-res-title');
+                const ptsEl = document.getElementById('pl-res-points');
+                const solEl = document.getElementById('pl-res-solution');
+                const standEl = document.getElementById('pl-res-standing');
+
+                if (out.isCorrect) {
+                    vRes.style.backgroundColor = '#E4F1EA';
+                    if (iconEl) {
+                        iconEl.style.backgroundColor = '#246A48';
+                        iconEl.style.color = '#FFFFFF';
+                        iconEl.textContent = '✓';
+                    }
+                    if (titleEl) {
+                        titleEl.style.color = '#246A48';
+                        titleEl.textContent = 'RICHTIG GETIPPT!';
+                    }
+                    if (ptsEl) ptsEl.textContent = `+${out.pointsEarned} PUNKTE`;
+                } else {
+                    vRes.style.backgroundColor = '#FCE8E6';
+                    if (iconEl) {
+                        iconEl.style.backgroundColor = '#C63D2F';
+                        iconEl.style.color = '#FFFFFF';
+                        iconEl.textContent = out.didAnswer ? '✗' : '⏰';
+                    }
+                    if (titleEl) {
+                        titleEl.style.color = '#C63D2F';
+                        titleEl.textContent = out.didAnswer ? 'LEIDER FALSCH' : 'ZEIT ABGELAUFEN';
+                    }
+                    if (ptsEl) ptsEl.textContent = '0 PUNKTE';
+                }
+
+                if (solEl) solEl.textContent = `${out.correctText} — ${out.solution}`;
+                if (standEl) standEl.textContent = `DEIN STAND: ${clientState.score} PUNKTE • PLATZ #${clientState.rank} VON ${clientState.totalPlayers}`;
+                return;
+            }
+
+            // Warte-Ansicht (Lobby, Kategoriewahl oder Zwischenstand)
+            vWait?.classList.remove('hidden');
+            const avatarEl = document.getElementById('pl-wait-avatar');
+            const waitTitle = document.getElementById('pl-wait-title');
+            const waitDesc = document.getElementById('pl-wait-desc');
+            const rankBox = document.getElementById('pl-wait-rank-box');
+
+            if (avatarEl) {
+                avatarEl.style.backgroundColor = clientState.playerColor;
+                avatarEl.textContent = (clientState.playerName || 'S').charAt(0).toUpperCase();
+            }
+
+            if (clientState.hostPhase === 'category_select') {
+                if (waitTitle) waitTitle.textContent = 'Kategorie wird gewählt...';
+                if (waitDesc) waitDesc.textContent = 'Der Host wählt jetzt die nächste Kategorie aus. Gleich erscheinen deine 4 Antwort-Buttons!';
+            } else if (clientState.hostPhase === 'leaderboard' || clientState.hostPhase === 'victory') {
+                if (waitTitle) waitTitle.textContent = clientState.hostPhase === 'victory' ? '🏆 Quiz beendet!' : '📊 Zwischenstand';
+                if (waitDesc) waitDesc.textContent = 'Schau auf den großen Bildschirm für die Rangliste!';
+            } else {
+                if (waitTitle) waitTitle.textContent = `Hallo ${clientState.playerName}!`;
+                if (waitDesc) waitDesc.textContent = 'Du bist eingeloggt. Warte, bis der Host das Quiz startet!';
+            }
+
+            if (rankBox) {
+                if (clientState.hostPhase !== 'lobby') {
+                    rankBox.classList.remove('hidden');
+                    rankBox.textContent = `AKTUELL: ${clientState.score} PUNKTE • PLATZ #${clientState.rank} VON ${clientState.totalPlayers}`;
+                } else {
+                    rankBox.classList.add('hidden');
+                }
+            }
+        }
+
+        /* -------------------------------------------------------------------
+         * 10. REDAKTIONS-EDITOR (FRAGEN, 4 ANTWORTEN & SEKUNDEN BEARBEITEN)
+         * ------------------------------------------------------------------- */
+        function openEditorModal() {
+            SFX.click();
+            renderEditorUI();
+            document.getElementById('editor-modal')?.classList.remove('hidden');
+        }
+
+        function closeEditorModal() {
+            SFX.click();
+            document.getElementById('editor-modal')?.classList.add('hidden');
+            renderHostUI();
+        }
+
+        function setEditorCategory(catKey) {
+            SFX.click();
+            currentEditorCategory = catKey;
+            renderEditorUI();
+        }
+
+        function addNewQuestionInEditor() {
+            const textEl = document.getElementById('new-q-text');
+            const opt0El = document.getElementById('new-q-opt0');
+            const opt1El = document.getElementById('new-q-opt1');
+            const opt23El = document.getElementById('new-q-opt23');
+            const timeEl = document.getElementById('new-q-time');
+
+            const text = textEl ? textEl.value.trim() : '';
+            const opt0 = opt0El ? opt0El.value.trim() : '';
+            const opt1 = opt1El ? opt1El.value.trim() : 'Option B';
+            const raw23 = opt23El ? opt23El.value.split(',').map(s => s.trim()).filter(Boolean) : [];
+            const opt2 = raw23[0] || 'Option C';
+            const opt3 = raw23[1] || 'Option D';
+            const time = timeEl ? Math.max(10, Math.min(180, Number(timeEl.value) || 40)) : 40;
+
+            if (!text || !opt0) return;
+
+            SFX.click();
+            questionsDB[currentEditorCategory].unshift({
+                text,
+                sub: '',
+                options: [opt0, opt1, opt2, opt3],
+                correctIdx: 0,
+                solution: opt0,
+                time
+            });
+
+            if (textEl) textEl.value = '';
+            if (opt0El) opt0El.value = '';
+            if (opt1El) opt1El.value = '';
+            if (opt23El) opt23El.value = '';
+
+            saveQuestions();
+            renderEditorUI();
+            renderHostLobby();
+        }
+
+        function updateEditorQuestion(catKey, idx, field, value) {
+            const q = questionsDB[catKey]?.[idx];
+            if (!q) return;
+            if (field === 'time') {
+                q.time = Math.max(10, Math.min(180, Number(value) || 40));
+            } else if (field === 'correctIdx') {
+                q.correctIdx = Number(value);
+                q.solution = q.options[q.correctIdx] || q.solution;
+            } else {
+                q[field] = value;
+            }
+            saveQuestions();
+        }
+
+        function updateEditorOption(catKey, idx, optIdx, value) {
+            const q = questionsDB[catKey]?.[idx];
+            if (!q || !q.options) return;
+            q.options[optIdx] = value;
+            if (optIdx === q.correctIdx) {
+                q.solution = value;
+            }
+            saveQuestions();
+        }
+
+        function deleteEditorQuestion(catKey, idx) {
+            if (!questionsDB[catKey] || questionsDB[catKey].length <= 1) return;
+            SFX.click();
+            questionsDB[catKey].splice(idx, 1);
+            saveQuestions();
+            renderEditorUI();
+            renderHostLobby();
+        }
+
+        function resetQuestionsToDefault() {
+            SFX.click();
+            questionsDB = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+            saveQuestions();
+            renderEditorUI();
+            renderHostLobby();
+        }
+
+        function renderEditorUI() {
+            document.querySelectorAll('#editor-cat-tabs button').forEach(btn => {
+                const c = btn.getAttribute('data-cat');
+                if (c === currentEditorCategory) {
+                    btn.style.backgroundColor = '#181715';
+                    btn.style.color = '#F3EFE4';
+                } else {
+                    btn.style.backgroundColor = '#FFFFFF';
+                    btn.style.color = '#181715';
+                }
+            });
+
+            const listEl = document.getElementById('editor-questions-list');
+            const searchEl = document.getElementById('editor-search-input');
+            const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+            if (!listEl) return;
+
+            const items = questionsDB[currentEditorCategory] || [];
+            listEl.innerHTML = '';
+
+            items.forEach((q, idx) => {
+                if (query && !q.text.toLowerCase().includes(query) && !(q.solution || '').toLowerCase().includes(query)) {
+                    return;
+                }
+                const opts = q.options || [q.solution, '', '', ''];
+                const row = document.createElement('div');
+                row.className = 'p-3 bg-white border-2 border-[#181715] rounded space-y-2';
+                row.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                        <div class="md:col-span-9">
+                            <span class="font-mono-mech text-[10px] font-bold text-[#4A463F]">#${idx + 1} FRAGETEXT</span>
+                            <input type="text" value="${escapeHtml(q.text)}"
+                                onchange="updateEditorQuestion('${currentEditorCategory}', ${idx}, 'text', this.value)"
+                                class="w-full mt-0.5 px-2 py-1 border border-[#181715] text-xs font-bold">
+                        </div>
+                        <div class="md:col-span-2">
+                            <span class="font-mono-mech text-[10px] font-bold text-[#1F4E8C]">ZEIT (SEKUNDEN)</span>
+                            <input type="number" value="${q.time || 40}" min="10" max="180"
+                                onchange="updateEditorQuestion('${currentEditorCategory}', ${idx}, 'time', this.value)"
+                                class="w-full mt-0.5 px-2 py-1 border border-[#181715] text-xs font-mono-mech font-bold">
+                        </div>
+                        <div class="md:col-span-1 flex justify-end pt-3">
+                            <button type="button" onclick="deleteEditorQuestion('${currentEditorCategory}', ${idx})"
+                                class="tactile-btn bg-[#FCE8E6] text-[#C63D2F] px-2.5 py-1 font-mono-mech text-xs font-bold" title="Löschen">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                        ${[0, 1, 2, 3].map(oIdx => {
+                            const isRight = (oIdx === (q.correctIdx ?? 0));
+                            return `
+                                <div class="flex items-center gap-1.5 p-1.5 rounded border ${isRight ? 'border-[#246A48] bg-[#E4F1EA]' : 'border-[#181715]/30 bg-[#FAF7F0]'}">
+                                    <input type="radio" name="correct_${currentEditorCategory}_${idx}" ${isRight ? 'checked' : ''}
+                                        onchange="updateEditorQuestion('${currentEditorCategory}', ${idx}, 'correctIdx', ${oIdx})"
+                                        title="Als richtige Antwort markieren">
+                                    <input type="text" value="${escapeHtml(opts[oIdx] || '')}"
+                                        onchange="updateEditorOption('${currentEditorCategory}', ${idx}, ${oIdx}, this.value)"
+                                        class="w-full px-1.5 py-0.5 bg-white border border-[#181715]/40 text-xs">
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        /* -------------------------------------------------------------------
+         * 11. KONFETTI FÜR SIEGEREHRUNG
+         * ------------------------------------------------------------------- */
+        function startConfetti() {
+            stopConfetti();
+            const canvas = document.getElementById('confetti-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#C63D2F', '#1F4E8C', '#246A48', '#D98A2B', '#DFBE6F'];
+            const pieces = Array.from({ length: 85 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                w: 8 + Math.random() * 8,
+                h: 5 + Math.random() * 6,
+                vy: 1.5 + Math.random() * 2.8,
+                vx: -1 + Math.random() * 2,
+                rot: Math.random() * Math.PI * 2,
+                vrot: -0.05 + Math.random() * 0.1,
+                color: colors[Math.floor(Math.random() * colors.length)]
+            }));
+
+            function loop() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vrot;
+                    if (p.y > canvas.height + 20) {
+                        p.y = -20;
+                        p.x = Math.random() * canvas.width;
+                    }
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                confettiAnimId = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        function stopConfetti() {
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
+        }
+
+        /* -------------------------------------------------------------------
+         * 12. INITIALISIERUNG (ERKENNT AUTOMATISCH QR-CODE-SCAN ?join=XXXX)
+         * ------------------------------------------------------------------- */
+        function bootApp() {
+            loadSavedQuestions();
+            const params = new URLSearchParams(window.location.search);
+            const joinRoom = params.get('join');
+
+            if (joinRoom) {
+                const savedName = sessionStorage.getItem('sc_player_name') || '';
+                clientState.playerName = savedName;
+                switchToPlayerJoinMode(joinRoom.replace(/\D/g, '').slice(0, 4));
+            } else {
+                initHostPeer();
+                renderHostUI();
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootApp);
+        } else {
+            bootApp();
+        }
+    </script>
+</body>
+</html>
